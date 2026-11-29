@@ -12,10 +12,10 @@ const live = location.protocol === 'https:' && location.origin === staffOrigin;
 const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 const paths = { ja: 'data/content_jp.json', 'zh-cn': 'data/content_zh.json' };
 const labels = { ja: 'JA', 'zh-cn': 'ZH-CN' };
-const states = Object.fromEntries(Object.keys(paths).map(id => [id, { section: 0 }]));
+const states = Object.fromEntries(Object.keys(paths).map(id => [id, {}]));
 let locale = 'ja';
-let editing = false;
-let category = 'All';
+let activeSection = null;
+let category = 'all';
 const tabs = [...document.querySelectorAll('[role="tab"]')];
 
 function element(tag, text, className) {
@@ -83,19 +83,19 @@ const link = text('link', 'Link');
 const img = text('img', 'Image path or URL');
 const alt = text('alt', 'Alternative text');
 const extra = text('extra', 'Description / extra (legacy HTML)', 5);
-const section = (name, ja, ...fields) => ({ name, ja, fields });
+const section = (id, name, ja, ...fields) => ({ id, name, ja, fields });
 const sections = [
-  section('About', '自己紹介', group('about', [cardTitle, text('subtitle', 'Subtitle'), text('desc', 'Short description', 3), text('me_title', 'About heading (legacy HTML)'), text('me_content', 'Biography (legacy HTML)', 12)])),
-  section('Titles', '見出し', text('site_title', 'Site title'), group('titles', [text('about_title', 'About heading'), text('contact_title', 'Contact heading'), text('projects_books_title', 'Work and books heading'), text('books_title', 'Books heading'), text('projects_title', 'Projects heading'), text('events_title', 'Events heading')])),
-  section('Contact', '連絡先', group('contact', [text('twitter_label', 'Social label'), text('twitter', 'Social display text'), text('twitter_link', 'Social URL'), text('email_label', 'Email label'), text('email', 'Email display text'), text('email_link', 'Email link')])),
-  section('Video', '映像', group('video', [text('title', 'Video title (legacy HTML)'), alt])),
-  section('Resume', '履歴書', text('resume_download_text', 'Download button text')),
-  section('GitHub link', 'リンク', text('github_project_link', 'GitHub link text'), text('github_project_url', 'GitHub URL')),
-  section('Web projects', 'ウェブ制作', collection('web_project_list', 'Web projects', 'web project', [cardTitle, img, link, extra])),
-  section('Books', '書籍', group('books', [collection('list', 'Books', 'book', [cardTitle, text('publisher', 'Publisher'), text('isbn', 'ISBN'), text('date', 'Publication date'), link, img, extra])])),
-  section('Other projects', 'その他の作品', group('projects', [collection('list', 'Projects', 'project', [text('year', 'Year'), cardTitle, link, text('info', 'Details'), text('role', 'Role')]), collection('imgs', 'Project images', 'image', [img, link, alt, cardTitle])])),
-  section('Media & events', 'メディア・イベント', group('events', [collection('years', 'Years', 'year', [text('year', 'Year'), collection('items', 'Events', 'event', [text('text', 'Event text'), text('date', 'Date'), text('link', 'Link (optional)', 1, true), text('photo', 'Photo path or URL (optional)', 1, true), text('caption', 'Photo caption (optional)', 3, true)], 'text')], 'year')])),
-  section('Footer', 'フッター', group('footer', [text('links', 'Footer links (legacy HTML)', 4), text('icp', 'Copyright / ICP (legacy HTML)', 4)])),
+  section('about', 'About', '自己紹介', group('about', [cardTitle, text('subtitle', 'Subtitle'), text('desc', 'Short description', 3), text('me_title', 'About heading (legacy HTML)'), text('me_content', 'Biography (legacy HTML)', 12)])),
+  section('titles', 'Titles', '見出し', text('site_title', 'Site title'), group('titles', [text('about_title', 'About heading'), text('contact_title', 'Contact heading'), text('projects_books_title', 'Work and books heading'), text('books_title', 'Books heading'), text('projects_title', 'Projects heading'), text('events_title', 'Events heading')])),
+  section('contact', 'Contact', '連絡先', group('contact', [text('twitter_label', 'Social label'), text('twitter', 'Social display text'), text('twitter_link', 'Social URL'), text('email_label', 'Email label'), text('email', 'Email display text'), text('email_link', 'Email link')])),
+  section('video', 'Video', '映像', group('video', [text('title', 'Video title (legacy HTML)'), alt])),
+  section('resume', 'Resume', '履歴書', text('resume_download_text', 'Download button text')),
+  section('github-link', 'GitHub link', 'リンク', text('github_project_link', 'GitHub link text'), text('github_project_url', 'GitHub URL')),
+  section('web-projects', 'Web projects', 'ウェブ制作', collection('web_project_list', 'Web projects', 'web project', [cardTitle, img, link, extra])),
+  section('books', 'Books', '書籍', group('books', [collection('list', 'Books', 'book', [cardTitle, text('publisher', 'Publisher'), text('isbn', 'ISBN'), text('date', 'Publication date'), link, img, extra])])),
+  section('other-projects', 'Other projects', 'その他の作品', group('projects', [collection('list', 'Projects', 'project', [text('year', 'Year'), cardTitle, link, text('info', 'Details'), text('role', 'Role')]), collection('imgs', 'Project images', 'image', [img, link, alt, cardTitle])])),
+  section('media-events', 'Media & events', 'メディア・イベント', group('events', [collection('years', 'Years', 'year', [text('year', 'Year'), collection('items', 'Events', 'event', [text('text', 'Event text'), text('date', 'Date'), text('link', 'Link (optional)', 1, true), text('photo', 'Photo path or URL (optional)', 1, true), text('caption', 'Photo caption (optional)', 3, true)], 'text')], 'year')])),
+  section('footer', 'Footer', 'フッター', group('footer', [text('links', 'Footer links (legacy HTML)', 4), text('icp', 'Copyright / ICP (legacy HTML)', 4)])),
 ];
 
 // Stable anchors in both published homepages. Site-wide settings open the homepage.
@@ -106,16 +106,52 @@ const publishedAnchors = {
 };
 
 const groups = [
-  { name: 'Profile & site', caption: 'Profile, navigation and contact details', indexes: [0, 1, 2, 4, 5, 10] },
-  { name: 'Projects & media', caption: 'Portfolio, publications and public activities', indexes: [6, 7, 8, 3, 9] },
+  { id: 'profile', name: 'Profile & site', caption: 'Profile, navigation and contact details', indexes: [0, 1, 2, 4, 5, 10] },
+  { id: 'works', name: 'Projects & media', caption: 'Portfolio, publications and public activities', indexes: [6, 7, 8, 3, 9] },
 ];
+
+function viewURL({ lang = locale, section = activeSection, group = category, query = $('content-search').value, hash = '' } = {}) {
+  const url = new URL(location.href);
+  for (const [key, value] of Object.entries({ lang, section: section?.id, category: group === 'all' ? '' : group, q: query })) {
+    if (value) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+  }
+  url.hash = hash;
+  return url;
+}
+
+function restoreView() {
+  const { searchParams, hash } = new URL(location.href);
+  const lang = searchParams.get('lang');
+  const section = sections.find(item => item.id === searchParams.get('section')) ?? null;
+  const group = groups.find(item => item.id === searchParams.get('category'))?.id ?? 'all';
+  const query = (searchParams.get('q') ?? '').slice(0, $('content-search').maxLength);
+  const id = Object.hasOwn(paths, lang) ? lang : 'ja';
+  const editorChanged = id !== locale || section !== activeSection;
+  category = group;
+  activeSection = section;
+  $('content-search').value = query;
+  const canonical = viewURL({ lang: id, hash });
+  if (canonical.href !== location.href) history.replaceState(null, '', canonical);
+  drawLibrary();
+  if (editorChanged || (!states[id].data && !states[id].loading && !states[id].problem)) void select(id);
+  else update();
+}
+
+function navigate(changes) {
+  const url = viewURL(changes);
+  if (url.href === location.href) return;
+  history.pushState(null, '', url);
+  restoreView();
+}
 
 function drawLibrary() {
   const query = $('content-search').value.trim().toLowerCase();
   const library = $('website-library');
   library.replaceChildren();
+  for (const filter of $('content-filters').children) filter.setAttribute('aria-pressed', String(filter.dataset.category === category));
   for (const group of groups) {
-    if (category !== 'All' && category !== group.name) continue;
+    if (category !== 'all' && category !== group.id) continue;
     const indexes = group.indexes.filter(i => `${group.name} ${sections[i].name} ${sections[i].ja}`.toLowerCase().includes(query));
     if (!indexes.length) continue;
     const panel = element('section', undefined, 'website-group');
@@ -127,14 +163,11 @@ function drawLibrary() {
     for (const index of indexes) {
       const item = sections[index];
       const row = button('', () => {
-        states[locale].section = index;
-        editing = true;
-        drawEditor();
-        update();
+        navigate({ section: item });
         $('document-title').focus();
       });
       row.className = 'website-item';
-      row.dataset.section = index;
+      row.dataset.section = item.id;
       row.setAttribute('aria-label', item.name);
       const title = element('span', item.name, 'website-item-title');
       const subtitle = element('small', item.ja);
@@ -152,11 +185,10 @@ function drawLibrary() {
 }
 
 function showLibrary() {
-  if (!editing) return;
-  editing = false;
-  drawEditor();
-  update();
-  ($('website-library').querySelector(`[data-section="${states[locale].section}"]`) || $('content-search')).focus();
+  if (!activeSection) return;
+  const previous = activeSection.id;
+  navigate({ section: null });
+  ($('website-library').querySelector(`[data-section="${previous}"]`) || $('content-search')).focus();
 }
 
 function checkFields(obj, fields) {
@@ -272,8 +304,8 @@ function renderList(parent, list, field, state, depth) {
 function drawEditor() {
   const state = states[locale];
   $('fields').replaceChildren();
-  if (!state.data || !editing) return;
-  const selected = sections[state.section];
+  if (!state.data || !activeSection) return;
+  const selected = activeSection;
   const anchor = publishedAnchors[selected.name];
   $('document-path').textContent = paths[locale];
   $('document-path').href = SOURCE_MAIN + paths[locale];
@@ -298,20 +330,23 @@ function update() {
   }
   $('save').textContent = `${live ? 'Save' : 'Save preview'} ${labels[locale]}`;
   $('save').disabled = Boolean(!dirty(state) || state.busy || state.conflict);
-  $('save-actions').hidden = !state.data || (!editing && !dirty(state));
+  $('save-actions').hidden = !state.data || (!activeSection && !dirty(state));
   $('save-summary').textContent = dirty(state) ? `${labels[locale]} has unsaved changes` : state.notice?.startsWith('Saved ') ? 'Changes saved' : 'No unsaved changes';
   $('locale-panel').setAttribute('aria-labelledby', `tab-${locale}`);
   $('locale-panel').hidden = !state.data;
-  const documentOpen = editing && Boolean(state.data);
+  const documentOpen = Boolean(activeSection && state.data);
   $('website-overview-heading').hidden = documentOpen;
   $('website-intro').hidden = documentOpen;
   $('site-crumb').href = $('view-site').href = publicPage(locale);
   $('section-crumb').hidden = $('section-divider').hidden = !documentOpen;
-  $('section-crumb').textContent = documentOpen ? sections[state.section].name : '';
+  $('section-crumb').textContent = documentOpen ? activeSection.name : '';
   if (documentOpen) $('studio-crumb').removeAttribute('aria-current');
   else $('studio-crumb').setAttribute('aria-current', 'page');
-  $('website-browser').hidden = editing;
-  $('website-document').hidden = !editing;
+  $('website-browser').hidden = documentOpen;
+  $('website-document').hidden = !documentOpen;
+  const libraryURL = viewURL({ section: null });
+  for (const link of document.querySelectorAll('[data-library]')) link.href = libraryURL.href;
+  $('sign-in').href = location.href;
   $('status').textContent = state.problem?.message || (state.loading ? `Loading ${labels[locale]}…` : state.busy ? 'Working…' : state.notice ||
     (state.conflict ? 'Conflict: your draft is still here.' : dirty(state) ? `${labels[locale]} has unsaved changes.` : 'No unsaved changes.'));
   $('status').toggleAttribute('data-error', Boolean(state.problem || state.conflict));
@@ -399,17 +434,17 @@ $('use-latest').addEventListener('click', () => {
   state.baseline = JSON.stringify(state.data);
   drawEditor();
   update();
-  (editing ? $('document-title') : $('content-search')).focus();
+  (activeSection ? $('document-title') : $('content-search')).focus();
 });
 $('retry').addEventListener('click', () => select(locale));
 for (const [i, tab] of tabs.entries()) {
-  tab.addEventListener('click', () => select(tab.dataset.locale));
+  tab.addEventListener('click', () => navigate({ lang: tab.dataset.locale }));
   tab.addEventListener('keydown', event => {
     const next = { ArrowLeft: 1 - i, ArrowRight: 1 - i, Home: 0, End: 1 }[event.key];
     if (next === undefined) return;
     event.preventDefault();
     tabs[next].focus();
-    select(tabs[next].dataset.locale);
+    navigate({ lang: tabs[next].dataset.locale });
   });
 }
 window.addEventListener('beforeunload', event => {
@@ -421,7 +456,6 @@ if (live || loopback) {
   $('destination').textContent = live ? 'GitHub / main · Saves go straight to the public repository.' : 'Edits stay in this tab. Refresh to restore the source.';
   $('access-note').textContent = live ? 'Cloudflare Access' : 'Local preview';
   $('save-note').textContent = live ? 'Saves directly to the public GitHub repository.' : 'Preview only · no files are changed.';
-  $('sign-in').href = location.pathname;
   $('toolbar').hidden = false;
   $('nav-website').hidden = false;
   $('nav-website').addEventListener('click', showLibrary);
@@ -435,18 +469,22 @@ if (live || loopback) {
       $('website-overview-heading').scrollIntoView({ block: 'start' });
     });
   }
-  $('content-search').addEventListener('input', drawLibrary);
-  for (const name of ['All', ...groups.map(group => group.name)]) {
-    const filter = button(name, () => {
-      category = name;
-      for (const item of $('content-filters').children) item.setAttribute('aria-pressed', String(item === filter));
-      drawLibrary();
-    });
-    filter.setAttribute('aria-pressed', String(name === category));
+  $('content-search').addEventListener('input', () => {
+    const input = $('content-search');
+    if (input.value.length > input.maxLength) input.value = input.value.slice(0, input.maxLength);
+    const url = viewURL({ hash: location.hash });
+    // Keep typing out of the Back/Forward history.
+    if (url.href !== location.href) history.replaceState(null, '', url);
+    drawLibrary();
+    update();
+  });
+  for (const { id, name } of [{ id: 'all', name: 'All' }, ...groups]) {
+    const filter = button(name, () => navigate({ group: id }));
+    filter.dataset.category = id;
     $('content-filters').append(filter);
   }
-  drawLibrary();
-  void select(locale);
+  window.addEventListener('popstate', restoreView);
+  restoreView();
 } else {
   $('status').textContent = 'This editor runs on the configured staff origin or in a loopback preview.';
 }

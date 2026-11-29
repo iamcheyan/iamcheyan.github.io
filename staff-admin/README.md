@@ -8,6 +8,8 @@ On conflict, **Load latest for comparison** bypasses the browser cache and reads
 
 The sidebar, grouped content library, search and document editor reuse the KKAB staff Content Studio layout and stylesheet rules from `apps/reservations-admin/styles.css` at revision `1ccc206`. The personal-site workspace only uses its existing content documents and editor API. Returning to the library or switching languages keeps each language’s unsaved changes in the tab.
 
+The address follows the language, open section, category and search. For example, `/?lang=zh-cn&section=books` opens the Simplified Chinese Books editor. Reloading or sharing a link restores the view, not the draft. Browser Back and Forward restore earlier views without discarding drafts in the same tab; typing in search updates the current history entry instead of adding one per character.
+
 ## Local preview and checks
 
 From the repository root with Node 22+:

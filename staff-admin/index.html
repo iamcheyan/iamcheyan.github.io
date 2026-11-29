@@ -10,8 +10,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://raw.githubusercontent.com/iamcheyan/iamcheyan.github.io/main/data/; base-uri 'none'; form-action 'none'">
   <meta name="staff-origin" content="https://staff.example.invalid">
   <title>Iam Cheyan · Content Studio</title>
-  <link rel="stylesheet" href="./admin.css?v=5">
-  <script type="module" src="./admin.js?v=5"></script>
+  <link rel="stylesheet" href="./admin.css?v=6">
+  <script type="module" src="./admin.js?v=6"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -55,7 +55,7 @@
         <button id="use-latest" class="button secondary" type="button" hidden>Replace this draft with latest</button>
       </aside>
       <nav id="website-browser" aria-label="Content sections">
-        <div class="library-toolbar"><div id="content-filters" class="content-filters" role="group" aria-label="Content categories"></div><label class="content-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input id="content-search" type="search" placeholder="Search content…" aria-label="Search content" autocomplete="off"></label></div>
+        <div class="library-toolbar"><div id="content-filters" class="content-filters" role="group" aria-label="Content categories"></div><label class="content-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input id="content-search" type="search" placeholder="Search content…" aria-label="Search content" autocomplete="off" maxlength="200"></label></div>
         <p id="content-search-empty" class="status" hidden>No matching sections.</p>
         <div id="website-library" tabindex="-1"></div>
       </nav>

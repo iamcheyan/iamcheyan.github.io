@@ -27,6 +27,7 @@ async function openSection(page, name) {
 }
 const activate = (page, id) => page.locator(`#tab-${id}`).click();
 const noOverflow = async page => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth));
+const urlState = page => Object.fromEntries(new URL(page.url()).searchParams);
 
 for (const browserType of [chromium, webkit]) test(`${browserType.name()}: preview, live single-locale save, and conflict recovery`, { timeout: 45000 }, async t => {
   const dir = await mkdtemp(join(tmpdir(), 'personal-cms-browser-'));
@@ -58,19 +59,26 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   const search = page.getByRole('searchbox', { name: 'Search content' });
   await search.waitFor();
+  assert.deepEqual(urlState(page), { lang: 'ja' });
   await page.getByRole('heading', { name: 'Website content' }).getByRole('link').click();
   assert.equal(new URL(page.url()).hash, '#website-library');
   assert.ok(await page.locator('#website-library').evaluate(node => node === document.activeElement));
   assert.equal(await library(page).getByRole('heading').count(), 2);
+  const historyBeforeSearch = await page.evaluate(() => history.length);
+  await search.fill('書');
   await search.fill('書籍');
+  assert.deepEqual(urlState(page), { lang: 'ja', q: '書籍' });
+  assert.equal(await page.evaluate(() => history.length), historyBeforeSearch);
   await nav(page, 'Books').waitFor();
   assert.equal(await page.locator('.website-item').count(), 1);
   await page.getByRole('button', { name: 'Profile & site', exact: true }).click();
+  assert.deepEqual(urlState(page), { lang: 'ja', category: 'profile', q: '書籍' });
   await page.getByText('No matching sections.').waitFor();
   await search.fill('');
   assert.equal(await page.locator('.website-item').count(), 6);
   await page.getByRole('button', { name: 'All', exact: true }).click();
   await openSection(page, 'About');
+  assert.deepEqual(urlState(page), { lang: 'ja', section: 'about' });
   assert.ok(await page.getByRole('heading', { name: 'About', exact: true }).evaluate(node => node === document.activeElement));
   await field(page, 'Biography (legacy HTML)').waitFor();
   assert.equal(await field(page, 'Biography (legacy HTML)').inputValue(), originals.ja.about.me_content);
@@ -80,6 +88,7 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   await noOverflow(page);
   await page.locator('#tab-ja').press('ArrowRight');
   await page.waitForFunction(value => document.querySelector('#fields textarea')?.value === value, originals['zh-cn'].about.title);
+  assert.deepEqual(urlState(page), { lang: 'zh-cn', section: 'about' });
   await openSection(page, 'Other projects');
   await page.getByRole('heading', { name: `Project images (${originals['zh-cn'].projects.imgs.length})` }).waitFor();
   await openSection(page, 'Web projects');
@@ -93,6 +102,18 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   await field(page, 'Download button text').fill(originals.ja.resume_download_text);
   await page.getByRole('button', { name: 'Save preview ZH-CN' }).click();
   await page.getByText('Saved ZH-CN in this preview tab only.', { exact: false }).waitFor();
+  assert.deepEqual(urlState(page), { lang: 'zh-cn', section: 'resume' });
+  await page.reload();
+  await field(page, 'Download button text').waitFor();
+  assert.equal(await field(page, 'Download button text').inputValue(), originals['zh-cn'].resume_download_text);
+  const previewBase = `http://127.0.0.1:${server.address().port}/`;
+  await page.goto(`${previewBase}?lang=zh-cn&category=works&q=書籍`);
+  await nav(page, 'Books').waitFor();
+  assert.equal(await search.inputValue(), '書籍');
+  assert.equal(await page.getByRole('button', { name: 'Projects & media', exact: true }).getAttribute('aria-pressed'), 'true');
+  await page.goto(`${previewBase}?lang=unknown&section=missing&category=missing`);
+  await library(page).waitFor();
+  assert.deepEqual(urlState(page), { lang: 'ja' });
 
   const docs = { ...source };
   const puts = [];
@@ -166,9 +187,19 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   const published = page.getByRole('heading', { name: 'About', exact: true }).getByRole('link');
   assert.equal(await published.getAttribute('href'), 'https://iamcheyan.com/#about-me-title');
   assert.equal(await published.getAttribute('target'), '_blank');
+  const editorURL = page.url();
   await field(page, 'Title').fill('Unpublished draft');
+  assert.equal(page.url(), editorURL);
   await breadcrumb.getByRole('link', { name: 'Content Studio' }).press('Enter');
   await library(page).waitFor();
+  assert.deepEqual(urlState(page), { lang: 'ja' });
+  await page.goBack();
+  await field(page, 'Title').waitFor();
+  assert.deepEqual(urlState(page), { lang: 'ja', section: 'about' });
+  assert.equal(await field(page, 'Title').inputValue(), 'Unpublished draft');
+  await page.goForward();
+  await library(page).waitFor();
+  assert.deepEqual(urlState(page), { lang: 'ja' });
   await openSection(page, 'About');
   assert.equal(await field(page, 'Title').inputValue(), 'Unpublished draft');
   await field(page, 'Title').fill(originals.ja.about.title);
@@ -213,6 +244,7 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   await page.getByText('Saved JA to GitHub / main', { exact: false }).waitFor();
   assert.equal(puts[2].payload.revision, latestRevision);
   await activate(page, 'zh-cn');
+  await openSection(page, 'Resume');
   assert.equal(await field(page, 'Download button text').inputValue(), originals.ja.resume_download_text);
   assert.equal(puts.length, 3);
   assert.deepEqual(reads, ['ja', 'zh-cn', 'ja']);
