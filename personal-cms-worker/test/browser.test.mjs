@@ -124,23 +124,25 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   const project = originals['zh-cn'].web_project_list[0];
   await page.getByRole('link', { name: project.title, exact: true }).waitFor();
   const projectSwitch = page.getByRole('switch', { name: `Show on website: ${project.title}`, exact: true });
-  assert.ok(await projectSwitch.isChecked());
+  const projectWasVisible = project.visible !== false;
+  assert.equal(await projectSwitch.isChecked(), projectWasVisible);
   await projectSwitch.press('Space');
-  assert.ok(!(await projectSwitch.isChecked()));
+  assert.equal(await projectSwitch.isChecked(), !projectWasVisible);
   assert.equal(urlState(page).item, undefined);
-  await page.getByText('Hidden', { exact: true }).waitFor();
+  await projectSwitch.locator('..').getByText(projectWasVisible ? 'Hidden' : 'Shown', { exact: true }).waitFor();
   assert.equal(await page.locator('#fields details, #fields textarea').count(), 0);
   assert.equal(await page.locator('.catalog-list .catalog-entry').count(), originals['zh-cn'].web_project_list.length);
   await page.getByRole('link', { name: project.title, exact: true }).click();
   assert.deepEqual(urlState(page), { lang: 'zh-cn', section: 'web-projects', item: '1' });
   assert.equal(await field(page, 'Title').inputValue(), project.title);
-  assert.ok(!(await projectSwitch.isChecked()));
-  await projectSwitch.check();
+  assert.equal(await projectSwitch.isChecked(), !projectWasVisible);
+  await projectSwitch.setChecked(projectWasVisible);
   await page.goBack();
   await page.getByRole('link', { name: project.title, exact: true }).waitFor();
   await page.goForward();
   await field(page, 'Title').waitFor();
   assert.equal(await field(page, 'Title').inputValue(), project.title);
+  assert.equal(await page.getByRole('switch', { name: `Show on website: ${project.title}`, exact: true }).isChecked(), projectWasVisible);
   await page.getByRole('link', { name: 'Back to records' }).click();
   await page.getByRole('button', { name: 'Add web project' }).click();
   await field(page, 'Title').fill(originals['zh-cn'].web_project_list[0].title);
@@ -173,7 +175,7 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   await openSection(page, 'Resume');
   await field(page, 'Download button text').fill(originals.ja.resume_download_text);
   await page.getByRole('button', { name: 'Save preview ZH-CN' }).click();
-  await page.getByText('Saved ZH-CN in this preview tab only.', { exact: false }).waitFor();
+  await page.locator('#status').getByText('Saved ZH-CN in this preview tab only.', { exact: false }).waitFor();
   assert.deepEqual(urlState(page), { lang: 'zh-cn', section: 'resume' });
   await page.reload();
   await field(page, 'Download button text').waitFor();
@@ -191,6 +193,8 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   const puts = [];
   const reads = [];
   const fixtureErrors = [];
+  let saveDelay = 0;
+  let failNextSave = false;
   await page.addInitScript(() => {
     const fetch = window.fetch.bind(window);
     window.rawFetchModes = [];
@@ -234,10 +238,16 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
       assert.equal(url.pathname, '/api/admin/content/document');
       assert.ok(Object.hasOwn(paths, id));
       assert.equal(headers.origin, origin);
+      if (saveDelay) await new Promise(resolve => setTimeout(resolve, saveDelay));
       const payload = req.postDataJSON();
       puts.push({ id, payload });
       if (payload.revision !== revision(id, docs[id])) {
         await route.fulfill({ status: 409, json: { error: 'conflict' } });
+        return;
+      }
+      if (failNextSave) {
+        failNextSave = false;
+        await route.fulfill({ status: 502, json: { error: 'github_error', message: 'GitHub could not complete the request. Check the latest version before retrying a save.' } });
         return;
       }
       docs[id] = payload.text;
@@ -322,8 +332,14 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   await page.getByRole('switch', { name: `Show on website: ${book.title}`, exact: true }).uncheck();
   await openSection(page, 'Titles');
   await field(page, 'Site title').fill(originals['zh-cn'].site_title);
-  await page.getByRole('button', { name: 'Save JA' }).click();
-  await page.getByText('Saved JA to GitHub / main', { exact: false }).waitFor();
+  saveDelay = 250;
+  const pendingSave = page.getByRole('button', { name: 'Save JA' }).click();
+  await page.getByRole('button', { name: 'Saving JA', exact: true }).waitFor();
+  await page.getByText('Writing JA to GitHub…', { exact: true }).waitFor();
+  await pendingSave;
+  saveDelay = 0;
+  await page.getByRole('button', { name: 'Saved JA', exact: true }).waitFor();
+  await page.locator('#status').getByText('Saved JA to GitHub / main', { exact: false }).waitFor();
   const expected = structuredClone(originals.ja);
   expected.site_title = originals['zh-cn'].site_title;
   expected.books.list[0].visible = false;
@@ -350,15 +366,21 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   await field(page, 'Site title').fill(draft);
   const latestRevision = revision('ja', docs.ja);
   await page.getByRole('button', { name: 'Save JA' }).click();
-  await page.getByText('Saved JA to GitHub / main', { exact: false }).waitFor();
+  await page.locator('#status').getByText('Saved JA to GitHub / main', { exact: false }).waitFor();
   assert.equal(puts[2].payload.revision, latestRevision);
   await activate(page, 'zh-cn');
   await openSection(page, 'Resume');
   assert.equal(await field(page, 'Download button text').inputValue(), originals.ja.resume_download_text);
-  assert.equal(puts.length, 3);
+  await field(page, 'Download button text').fill('Retry status feedback');
+  failNextSave = true;
+  await page.getByRole('button', { name: 'Save ZH-CN' }).click();
+  await page.getByRole('button', { name: 'Save ZH-CN', exact: true }).waitFor();
+  await page.getByText(/GitHub could not complete the request/, { exact: false }).last().waitFor();
+  assert.equal(await field(page, 'Download button text').inputValue(), 'Retry status feedback');
+  assert.equal(puts.length, 4);
   assert.deepEqual(reads, ['ja', 'zh-cn', 'ja']);
   assert.deepEqual(await page.evaluate(() => window.rawFetchModes), ['no-cache', 'no-cache', 'reload'].map(cache => ({ cache, credentials: 'omit', referrerPolicy: 'no-referrer' })));
   assert.deepEqual(fixtureErrors, []);
   // Chromium logs the intentional HTTP 409 as a resource error.
-  assert.deepEqual(errors.filter(message => !message.includes('409')), []);
+  assert.deepEqual(errors.filter(message => !message.includes('409') && !message.includes('502 (Bad Gateway)')), []);
 });

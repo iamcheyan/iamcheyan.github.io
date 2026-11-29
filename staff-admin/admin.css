@@ -131,7 +131,13 @@ h3 { font-size:14px; font-weight:650; line-height:1.4; }
 .edit-field>.meta { font-size:10px; }
 .website-actions { position:relative; bottom:12px; z-index:5; display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:14px 16px; margin:26px 0 0; border:1px solid #ded5c8; border-radius:9px; background:#fffefaf5; box-shadow:0 5px 25px #4b352515; }
 .website-actions[data-draft] { position:sticky; }
+.website-actions[data-error] { border-color:#c48c78; background:#fffaf7; }
+.website-actions[data-error] .save-description strong { color:#87372c; }
 .website-actions:not([data-draft]) { bottom:auto; }
+#save[aria-busy=true] { opacity:1; cursor:progress; }
+#save[aria-busy=true]::before { content:''; width:13px; height:13px; border:2px solid #d9cbb8; border-top-color:#fffefa; border-radius:50%; animation:save-spin .75s linear infinite; }
+@keyframes save-spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { #save[aria-busy=true]::before { animation:none; border-top-color:#fffefa; } }
 .save-description { flex:1 1 160px; min-width:0; }
 .save-description strong { display:block; font-size:11px; color:#78644e; font-weight:600; }
 .save-description span { font-size:9px; color:#a19281; }

@@ -38,9 +38,14 @@ function button(text, run) {
 function error(message, code) { return Object.assign(new Error(message), { code }); }
 async function request(path, options) {
   let res;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
   try {
-    res = await fetch(path, { credentials: 'same-origin', mode: 'same-origin', cache: 'no-store', redirect: 'manual', referrerPolicy: 'origin', ...options });
-  } catch { throw error('Network request failed. Your draft has not been discarded.', 'network'); }
+    res = await fetch(path, { credentials: 'same-origin', mode: 'same-origin', cache: 'no-store', redirect: 'manual', referrerPolicy: 'origin', signal: controller.signal, ...options });
+  } catch {
+    if (controller.signal.aborted) throw error('The request timed out. Your draft is still here; check the latest version before retrying.', 'timeout');
+    throw error('Network request failed. Your draft has not been discarded.', 'network');
+  } finally { clearTimeout(timeout); }
   if (res.status === 401 || res.type === 'opaqueredirect' || (res.status >= 300 && res.status < 400)) {
     throw error('Cloudflare Access sign-in is required. Sign in, then retry without closing this tab.', 'access');
   }
@@ -358,15 +363,18 @@ function update() {
     tab.classList.toggle('unsaved', Boolean(dirty(states[id])));
     tab.setAttribute('aria-label', `${labels[id]}${dirty(states[id]) ? ' (unsaved draft)' : ''}`);
   }
-  $('save').textContent = `${live ? 'Save' : 'Save preview'} ${labels[locale]}`;
+  $('save').textContent = state.busy ? `Saving ${labels[locale]}` : state.notice?.startsWith('Saved ') ? `Saved ${labels[locale]}` : `${live ? 'Save' : 'Save preview'} ${labels[locale]}`;
   $('save').disabled = Boolean(!dirty(state) || state.busy || state.conflict);
+  $('save').setAttribute('aria-busy', String(state.busy));
   const hasDraft = Boolean(dirty(state));
   const record = state.data && activeSection ? recordView(activeSection, state.data, recordRoute) : null;
   const editableView = activeSection && (!record || record.index >= 0 || record.kind === 'events');
   const saveActions = $('save-actions');
   saveActions.hidden = !state.data || (!editableView && !hasDraft);
   saveActions.toggleAttribute('data-draft', hasDraft);
-  $('save-summary').textContent = dirty(state) ? `${labels[locale]} has unsaved changes` : state.notice?.startsWith('Saved ') ? 'Changes saved' : 'No unsaved changes';
+  $('save-summary').textContent = state.problem ? 'Save needs attention' : state.conflict ? 'Save conflict' : state.busy ? 'Saving changes' : dirty(state) ? `${labels[locale]} has unsaved changes` : state.notice?.startsWith('Saved ') ? 'Changes saved' : 'No unsaved changes';
+  $('save-note').textContent = state.problem?.message || (state.conflict ? 'Load the latest version and review your draft before retrying.' : state.busy ? `Writing ${labels[locale]} to GitHub…` : state.notice || (live ? 'Save to publish. Hidden items are still in the public repository.' : 'Preview only · no files are changed.'));
+  $('save-actions').toggleAttribute('data-error', Boolean(state.problem || state.conflict));
   $('locale-panel').setAttribute('aria-labelledby', `tab-${locale}`);
   $('locale-panel').hidden = !state.data;
   const documentOpen = Boolean(activeSection && state.data);
@@ -495,7 +503,6 @@ if (live || loopback) {
   $('mode').textContent = live ? 'Live · Cloudflare Access' : 'Local preview · no server writes';
   $('destination').textContent = live ? 'GitHub / main · Saves go straight to the public repository.' : 'Edits stay in this tab. Refresh to restore the source.';
   $('access-note').textContent = live ? 'Cloudflare Access' : 'Local preview';
-  $('save-note').textContent = live ? 'Save to publish. Hidden items are still in the public repository.' : 'Preview only · no files are changed.';
   $('toolbar').hidden = false;
   $('nav-website').hidden = false;
   $('section-navigation').hidden = false;
