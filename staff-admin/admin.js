@@ -339,6 +339,11 @@ window.addEventListener('beforeunload', event => {
 if (live || loopback) {
   $('mode').textContent = live ? 'Live · Cloudflare Access' : 'Local preview · no server writes';
   $('destination').textContent = live ? 'GitHub / main · Saves go straight to the public repository.' : 'Edits stay in this tab. Refresh to restore the source.';
+  $('locale-count').textContent = tabs.length;
+  $('section-count').textContent = sections.length;
+  $('overview-mode').textContent = live ? 'Live' : 'Preview';
+  $('overview-target').textContent = live ? 'GitHub / main' : 'This tab only';
+  $('overview').hidden = false;
   $('sign-in').href = location.pathname;
   $('toolbar').hidden = false;
   void select(locale);
