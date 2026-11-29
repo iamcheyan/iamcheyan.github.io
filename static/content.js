@@ -1,4 +1,4 @@
-/* Refresh the built homepage from the published JSON; keep the HTML on failure. */
+/* Refresh the homepage from published JSON; never show stale visibility-controlled sections. */
 (() => {
     'use strict';
 
@@ -120,9 +120,21 @@
         return row;
     }
 
+    const isShown = item => item.visible !== false;
+    function isGalleryShown(image, credits) {
+        if (!isShown(image)) return false;
+        // Existing gallery alt text identifies the work even when credits share a URL.
+        const alt = image.alt?.trim();
+        const byTitle = alt ? credits.filter(credit => credit.title?.trim() === alt) : [];
+        const link = image.link?.trim();
+        const matches = byTitle.length ? byTitle : link && link !== '#' ? credits.filter(credit => credit.link?.trim() === link) : [];
+        return !matches.length || matches.some(isShown);
+    }
+
     function eventYears(years) {
-        return years.flatMap(group => {
-            const items = [...group.items].sort((a, b) => Number(Boolean(b.photo)) - Number(Boolean(a.photo)));
+        return years.filter(isShown).flatMap(group => {
+            const items = group.items.filter(isShown).sort((a, b) => Number(Boolean(b.photo)) - Number(Boolean(a.photo)));
+            if (!items.length) return [];
             const list = node('ul', { class: 'link' });
             list.append(...items.map(eventRow));
             return [node('h5', {}, text(group.year)), list];
@@ -132,6 +144,11 @@
     function render(data) {
         const { about, titles, contact, video, books, projects, events, footer } = data;
         const title = text(data.site_title);
+        const web = data.web_project_list.filter(isShown);
+        const publications = books.list.filter(isShown);
+        const credits = projects.list.filter(isShown);
+        const images = projects.imgs.filter(item => isGalleryShown(item, projects.list));
+        const timeline = eventYears(events.years);
         // Construct all replacement nodes before touching the existing content.
         const replacements = {
             'about-me-title': [markup(about.me_title)],
@@ -148,12 +165,12 @@
             'contact-email': [text(contact.email)],
             'resume-download-btn': [text(data.resume_download_text)],
             'github-project-link': [text(data.github_project_link)],
-            'web-project-items': data.web_project_list.map(item => card(item)),
-            'project-items': books.list.map(item => card(item, true)),
+            'web-project-items': web.map(item => card(item)),
+            'project-items': publications.map(item => card(item, true)),
             'books-platforms': [text(books.platforms ?? '')],
-            'projects-list': projects.list.map(project),
-            'projects-img-list': projects.imgs.map(projectImage),
-            'events-list': eventYears(events.years),
+            'projects-list': credits.map(project),
+            'projects-img-list': images.map(projectImage),
+            'events-list': timeline,
         };
         if (text(footer.links)) replacements['footer-links'] = [markup(footer.links)];
         if (text(footer.icp) !== historicalFooter) replacements['footer-copyright'] = [markup(footer.icp, true)];
@@ -168,6 +185,11 @@
             if (value === null) get(id).removeAttribute(name);
             else get(id).setAttribute(name, value);
         }
+        get('video-title').closest('[data-live-visibility]').hidden = !isShown(video);
+        get('web-project-list').hidden = !web.length;
+        get('book-list').hidden = !publications.length;
+        get('other-projects-section').hidden = !credits.length && !images.length;
+        get('events-section').hidden = !timeline.length;
         document.title = title;
     }
 
@@ -182,8 +204,8 @@
         } catch {
             const status = get('content-status');
             status.textContent = japanese
-                ? '最新の内容を読み込めなかったため、保存済みの内容を表示しています。'
-                : '无法加载最新内容，正在显示已保存的版本。';
+                ? '最新の内容を読み込めませんでした。作品・出版物・メディア情報を表示するには再読み込みしてください。'
+                : '无法加载最新内容。请刷新页面查看作品、出版物和媒体信息。';
             status.hidden = false;
             root.dataset.contentState = 'fallback';
         } finally {

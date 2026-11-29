@@ -49,7 +49,7 @@ iamcheyan.com/
 - **データ層**: JSONファイルで全ての動的コンテンツを保存
 - **テンプレート層**: HTMLテンプレートでページ構造を定義
 - **レンダリング層**: `app.py` が日中の静的 HTML を生成し、公開ページでは `static/content.js` が GitHub Raw の `main/data/` から対応する JSON を読み込んで更新
-- **出力層**: JSON を取得できない場合や JavaScript が無効な場合も、生成済みの HTML を表示
+- **出力層**: JSON を取得できない場合もプロフィールなどの静的部分は表示します。作品・出版物・メディア・映像は、非表示にした項目が古い HTML から再表示されないよう、JSON の取得後に表示します。
 
 #### 2. 多言語サポート
 - 日本語と中国語のバイリンガルサポート
@@ -214,7 +214,7 @@ iamcheyan.com/
 - **数据层**: JSON文件存储所有动态内容
 - **模板层**: HTML模板定义页面结构
 - **渲染层**: `app.py` 生成日文、中文静态 HTML；公开首页的 `static/content.js` 从 GitHub Raw 的 `main/data/` 读取对应语言的 JSON 并更新内容
-- **输出层**: JSON 加载失败或禁用 JavaScript 时，继续显示已生成的静态 HTML
+- **输出层**: JSON 加载失败或禁用 JavaScript 时仍显示简介等静态内容。项目、出版物、媒体和纪录片在取得 JSON 后才显示，以免已隐藏的条目从旧 HTML 中重新出现。
 
 #### 2. 多语言支持
 - 支持日语和中文双语
@@ -378,7 +378,7 @@ The website adopts a **data-driven** architecture design:
 - **Data Layer**: JSON files store all dynamic content
 - **Template Layer**: HTML templates define page structure
 - **Rendering Layer**: `app.py` generates Japanese and Chinese HTML; on the public homepage, `static/content.js` refreshes the displayed content from the matching JSON in GitHub Raw (`main/data/`)
-- **Output Layer**: The generated HTML remains visible if the JSON is unavailable or JavaScript is disabled
+- **Output Layer**: Static sections such as the profile remain visible if the JSON is unavailable or JavaScript is disabled. Projects, publications, media and the documentary wait for the JSON so stale HTML does not display hidden entries.
 
 #### 2. Multi-language Support
 - Supports Japanese and Chinese bilingual

@@ -12,6 +12,12 @@ Projects and publications use thumbnail lists and separate record editors. Credi
 
 The address follows the language, open section, category, search and open record. For example, `/?lang=zh-cn&section=books&item=1` opens the first book in the Simplified Chinese list. Record links use positions in the published JSON, which has no record IDs, so reordering or removing entries can change what an old record link opens. Reloading or sharing a link restores the view, not the draft. Browser Back and Forward restore earlier views without discarding drafts in the same tab; typing in search updates the current history entry instead of adding one per character.
 
+## Visibility
+
+The list and record editor both offer a Show on website switch. Saving applies it to the selected language only. With the switch off, the item remains editable in the studio but no longer appears on the public homepage. Hiding a year hides its events without changing their individual switches. Gallery images follow the matching credit (via the image’s alternative text or, if no title matches, a shared destination). If several credits match, one visible credit is enough. Each image can also be hidden independently.
+
+This is not a privacy control: the source JSON, Git history and image URLs are still public. The public homepage waits for current JSON before displaying these sections so stale HTML cannot show previously hidden entries.
+
 ## Local preview and checks
 
 From the repository root with Node 22+:

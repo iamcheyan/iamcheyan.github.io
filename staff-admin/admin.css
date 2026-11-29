@@ -166,6 +166,7 @@ h3 { font-size:14px; font-weight:650; line-height:1.4; }
 .catalog-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
 .catalog-heading h3 { font-size:16px; }
 .catalog-list { list-style:none; margin:0; padding:0; border-block:1px solid var(--studio-border); }
+.catalog-entry { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; }
 .catalog-entry + .catalog-entry { border-top:1px solid var(--studio-border); }
 .catalog-link { display:flex; align-items:center; gap:16px; min-height:58px; padding:12px 8px; }
 .catalog-link:hover { background:var(--studio-soft); }
@@ -202,7 +203,17 @@ h3 { font-size:14px; font-weight:650; line-height:1.4; }
 .catalog-image.profile-image { width:64px; aspect-ratio:1; }
 .catalog-image.profile-image img { object-fit:cover; }
 .catalog-image.video-image { width:min(36%, 220px); aspect-ratio:16/9; }
-.video-copy { min-width:0; }
+.video-copy,.record-title { min-width:0; }
+.visibility-control { display:inline-flex; align-items:center; gap:7px; min-height:44px; padding-inline:6px; font-size:12px; color:#4b5145; cursor:pointer; }
+.visibility-control[data-hidden] { color:#795637; }
+.visibility-status { overflow-wrap:anywhere; }
+.visibility-switch { appearance:none; width:34px; height:20px; flex:none; margin:0; border:1px solid #74695d; border-radius:15px; background:#e7dfd5; display:grid; align-items:center; padding:2px; cursor:pointer; }
+.visibility-switch::before { content:''; width:14px; height:14px; background:#5f5144; border-radius:50%; }
+.visibility-switch:checked { background:#52624a; border-color:#52624a; }
+.visibility-switch:checked::before { justify-self:end; background:#fffefa; }
+.visibility-switch:focus-visible { outline-offset:3px; }
+.video-context>.visibility-control,.record-heading>.visibility-control { margin-inline-start:auto; flex:0 0 auto; }
+.year-visibility { justify-self:start; }
 .reference-link,.record-back { justify-self:start; }
 .record-back { margin-left:-9px; }
 .record-heading .catalog-image { width:96px; }
@@ -218,6 +229,9 @@ h3 { font-size:14px; font-weight:650; line-height:1.4; }
   .catalog-books .catalog-list,.catalog-images .catalog-list { grid-template-columns:minmax(0,1fr); }
   .catalog-link { padding-inline:4px; gap:10px; }
   .catalog-date { width:auto; }
+  .visibility-control { flex-direction:column; justify-content:center; gap:3px; text-align:center; max-width:78px; line-height:1.2; }
+  .record-heading,.video-context { flex-wrap:wrap; }
+  .video-context>.visibility-control,.record-heading>.visibility-control { margin-inline-start:0; flex-direction:row; gap:7px; max-width:none; }
   .record-actions button,.record-back { min-height:44px; }
 }
 .website-languages button.unsaved::after { content:' •'; }

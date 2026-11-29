@@ -1,4 +1,4 @@
-import { recordView, renderEditor, sectionDescription, validRecordRoute } from './editor-views.js?v=7';
+import { recordView, renderEditor, sectionDescription, validRecordRoute } from './editor-views.js?v=8';
 
 const $ = id => document.getElementById(id);
 const SAVE_API = '/api/admin/content/document';
@@ -210,6 +210,7 @@ function showLibrary() {
 
 function checkFields(obj, fields) {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new TypeError();
+  if (Object.hasOwn(obj, 'visible') && typeof obj.visible !== 'boolean') throw new TypeError();
   for (const field of fields) {
     if (field.optional && !Object.hasOwn(obj, field.key)) continue;
     const value = obj[field.key];
@@ -430,7 +431,7 @@ if (live || loopback) {
   $('mode').textContent = live ? 'Live · Cloudflare Access' : 'Local preview · no server writes';
   $('destination').textContent = live ? 'GitHub / main · Saves go straight to the public repository.' : 'Edits stay in this tab. Refresh to restore the source.';
   $('access-note').textContent = live ? 'Cloudflare Access' : 'Local preview';
-  $('save-note').textContent = live ? 'Saves directly to the public GitHub repository.' : 'Preview only · no files are changed.';
+  $('save-note').textContent = live ? 'Save to publish. Hidden items are still in the public repository.' : 'Preview only · no files are changed.';
   $('toolbar').hidden = false;
   $('nav-website').hidden = false;
   $('nav-website').addEventListener('click', showLibrary);

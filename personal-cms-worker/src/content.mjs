@@ -78,21 +78,21 @@ export async function readEnvelope(request) {
 
 const T = 'text', H = 'markup', L = 'link', M = 'image', E = 'emailLink', F = 'footer';
 const optional = (type) => ({ optional: type });
-// Both source locales have exactly these keys. Only event link/photo/caption
-// vary by row; locale is represented by the document ID, not a JSON field.
+const visible = optional('boolean');
+// Missing visibility means shown. Locale is represented by the document ID.
 const schema = {
   site_title: T,
   about: { title: T, subtitle: T, desc: T, me_title: H, me_content: H },
   titles: { about_title: T, contact_title: H, projects_books_title: H, books_title: H, projects_title: H, events_title: H },
   contact: { twitter_label: T, twitter: T, twitter_link: L, email_label: T, email: T, email_link: E },
-  video: { title: H, alt: T },
+  video: { title: H, alt: T, visible },
   resume_download_text: T,
   github_project_link: T,
   github_project_url: L,
-  books: { list: [{ title: T, publisher: T, isbn: T, date: T, link: L, img: M, extra: H }] },
-  web_project_list: [{ title: T, img: M, link: L, extra: H }],
-  projects: { list: [{ year: T, title: T, link: L, info: T, role: T }], imgs: [{ img: M, link: L, alt: T, title: T }] },
-  events: { years: [{ year: T, items: [{ text: T, date: T, link: optional(L), photo: optional(M), caption: optional(T) }] }] },
+  books: { list: [{ title: T, publisher: T, isbn: T, date: T, link: L, img: M, extra: H, visible }] },
+  web_project_list: [{ title: T, img: M, link: L, extra: H, visible }],
+  projects: { list: [{ year: T, title: T, link: L, info: T, role: T, visible }], imgs: [{ img: M, link: L, alt: T, title: T, visible }] },
+  events: { years: [{ year: T, visible, items: [{ text: T, date: T, link: optional(L), photo: optional(M), caption: optional(T), visible }] }] },
   footer: { links: H, icp: F },
 };
 
@@ -129,7 +129,9 @@ function validMarkup(value) {
 
 function check(value, shape, path) {
   const invalid = (detail) => { throw new ApiError(400, 'invalid_document', `${path}: ${detail}`); };
-  if (typeof shape === 'string') {
+  if (shape === 'boolean') {
+    if (typeof value !== 'boolean') invalid('expected true or false.');
+  } else if (typeof shape === 'string') {
     if (typeof value !== 'string') invalid('expected text.');
     // Python's regex substitution treats backslashes as replacement escapes.
     if (!value.isWellFormed() || /[\\\u0000-\u0008\u000b\u000c\u000e-\u001f]/u.test(value)) invalid('contains unsupported characters.');

@@ -19,7 +19,9 @@ for (const engine of [chromium, webkit]) test(`${engine.name()}: public content 
       if (!/^(?:index(?:\.zh-cn)?\.html|static\/[\w.-]+)$/.test(file)) return res.writeHead(404).end();
       const fileBody = await readFile(new URL(file, root));
       let body = fileBody;
-      if (baseline && file.endsWith('.html')) body = fileBody.toString('utf8').replace('<script src="static/content.js" defer></script>', '');
+      if (baseline && file.endsWith('.html')) body = fileBody.toString('utf8')
+        .replace('<script src="static/content.js?v=2" defer></script>', '')
+        .replace(/<style>html:not\(\[data-content-state="ready"\]\).*?<\/style>/, '');
       // Dark mode changes the inherited text color. Compare the settled
       // styles, not intermediate frames of WebKit's theme transitions.
       if (file === 'static/che.css') body = fileBody.toString('utf8') + '\n*, *::before, *::after { transition: none !important; }';
@@ -103,13 +105,47 @@ for (const engine of [chromium, webkit]) test(`${engine.name()}: public content 
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#event-photo-modal.open').count(), 0);
 
+  for (const [localizedPath, localizedFile] of Object.values(locales)) {
+    const hidden = structuredClone(data[localizedFile]);
+    hidden.video.visible = false;
+    hidden.web_project_list[0].visible = false;
+    hidden.books.list[0].visible = false;
+    hidden.projects.list[0].visible = false;
+    // A second credit can share the same URL; the matching image title still takes precedence.
+    hidden.projects.list[1].link = hidden.projects.list[0].link;
+    hidden.projects.imgs[1].visible = false;
+    hidden.events.years[0].items[0].visible = false;
+    hidden.events.years[1].visible = false;
+    const emptyYear = hidden.events.years.find((group, index) => index > 1 && group.items.length);
+    emptyYear.items.forEach(item => { item.visible = false; });
+    response = { json: hidden };
+    await page.goto(`${origin}/${localizedPath}`);
+    await page.locator('html[data-content-state="ready"]').waitFor();
+    assert.ok(!(await page.locator('.youtube-video').isVisible()));
+    assert.equal(await page.locator('#web-project-items > .b').count(), hidden.web_project_list.length - 1);
+    assert.equal(await page.locator('#project-items > .b').count(), hidden.books.list.length - 1);
+    assert.equal(await page.locator('#projects-list > li').count(), hidden.projects.list.length - 1);
+    assert.equal(await page.locator('#projects-img-list > li').count(), hidden.projects.imgs.length - 2);
+    assert.ok(!(await page.locator('#events-list').textContent()).includes(hidden.events.years[0].items[0].text));
+    const years = await page.locator('#events-list > h5').allTextContents();
+    assert.ok(!years.includes(emptyYear.year) && !years.includes(hidden.events.years[1].year));
+    // Restoring the credit restores its image but not the independently hidden image.
+    hidden.projects.list[0].visible = true;
+    hidden.books.list[0].visible = true;
+    await page.reload();
+    await page.locator('html[data-content-state="ready"]').waitFor();
+    assert.equal(await page.locator('#projects-img-list > li').count(), hidden.projects.imgs.length - 1);
+    assert.equal(await page.locator('#project-items > .b').count(), hidden.books.list.length);
+  }
+
   for (const failure of [{ status: 503, body: 'Unavailable' }, { status: 200, body: 'Not JSON' }, { json: { site_title: 'Partial response' } }]) {
     response = failure;
     await page.goto(`${origin}/${path}`);
     await page.locator('html[data-content-state="fallback"]').waitFor();
     assert.equal(await page.title(), data[file].site_title);
     assert.ok(await page.locator('#content-status').isVisible());
-    assert.equal(await page.locator('#web-project-items > .b').count(), data[file].web_project_list.length);
+    assert.ok(await page.locator('#about-me-title').isVisible());
+    for (const block of await page.locator('[data-live-visibility]').all()) assert.ok(!(await block.isVisible()));
   }
   assert.deepEqual(errors, []);
 });

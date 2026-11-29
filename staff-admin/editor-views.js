@@ -22,6 +22,41 @@ const labels = {
 };
 export const sectionDescription = id => labels[id];
 
+function visibilityControl(entry, name, ctx, blocked = () => '') {
+  const control = el('label', 'visibility-control');
+  const input = el('input', 'visibility-switch');
+  input.type = 'checkbox';
+  input.setAttribute('role', 'switch');
+  input.setAttribute('aria-label', `Show on website: ${name}`);
+  const status = el('span', 'visibility-status');
+  status.setAttribute('aria-live', 'polite');
+  const reflect = () => {
+    input.checked = entry.visible !== false;
+    const reason = blocked();
+    status.textContent = !input.checked ? 'Hidden' : reason || 'Shown';
+    control.toggleAttribute('data-hidden', !input.checked || Boolean(reason));
+  };
+  ctx.visibilityListeners.push(reflect);
+  input.addEventListener('change', () => {
+    // The default is represented by an omitted field, keeping old documents unchanged.
+    if (input.checked) delete entry.visible;
+    else entry.visible = false;
+    ctx.changed();
+    ctx.visibilityListeners.forEach(listener => listener());
+  });
+  reflect();
+  control.append(input, status);
+  return control;
+}
+
+function galleryBlocked(data, entry) {
+  const alt = entry.alt?.trim();
+  const byTitle = alt ? data.projects.list.filter(credit => credit.title?.trim() === alt) : [];
+  const link = entry.link?.trim();
+  const matches = byTitle.length ? byTitle : link && link !== '#' ? data.projects.list.filter(credit => credit.link?.trim() === link) : [];
+  return matches.length && matches.every(credit => credit.visible === false) ? 'Hidden by credit' : '';
+}
+
 function stripMarkup(text = '') {
   return text.replace(/<\/?(?:p|br|b|h4|section|a)\b[^>]*>/gi, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -129,7 +164,7 @@ function renderSettings(target, section, data, ctx) {
       preview.append(image('static/video.png', 'video-image'));
       const copy = el('div', 'video-copy');
       copy.append(el('h3', '', stripMarkup(data.video.title) || 'Documentary'), el('p', 'section-caption', data.video.alt || 'Current documentary cover'));
-      preview.append(copy);
+      preview.append(copy, visibilityControl(data.video, 'Documentary', ctx));
       target.append(preview);
       panel('Title & accessibility', 'Describe the existing cover for readers who cannot see it.', 'title', 'alt');
       break;
@@ -166,6 +201,12 @@ function displayDestination(value) {
 
 function recordName(entry, field) {
   return entry[field.labelKey]?.trim() || `Untitled ${field.singular}`;
+}
+
+function blockedByParent(view, ctx, entry) {
+  if (view.kind === 'images') return galleryBlocked(ctx.data, entry);
+  if (view.kind === 'events' && view.years[view.year].visible === false) return 'Hidden by year';
+  return '';
 }
 
 function catalog(target, view, ctx, routeFor) {
@@ -205,7 +246,7 @@ function catalog(target, view, ctx, routeFor) {
     const arrow = el('span', 'chevron', '›');
     arrow.setAttribute('aria-hidden', 'true');
     open.append(copy, arrow);
-    row.append(open);
+    row.append(open, visibilityControl(entry, name, ctx, () => blockedByParent(view, ctx, entry)));
     rows.append(row);
   });
   wrapper.append(rows);
@@ -251,7 +292,7 @@ function recordEditor(target, view, ctx, routeFor, backRoute) {
   const heading = el('div', 'record-heading');
   const title = el('h3', 'record-title', recordName(entry, field));
   title.tabIndex = -1;
-  heading.append(title);
+  heading.append(title, visibilityControl(entry, recordName(entry, field), ctx, () => blockedByParent(view, ctx, entry)));
   if (['web', 'books', 'images'].includes(kind)) heading.prepend(image(entry.img, kind));
   if (kind === 'events') {
     if (imageURL(entry.photo)) heading.prepend(image(entry.photo, 'images'));
@@ -275,12 +316,17 @@ function recordEditor(target, view, ctx, routeFor, backRoute) {
   } else {
     panel('Gallery image', '', 'title', 'img', 'alt', 'link');
   }
-  panels.addEventListener('input', () => { title.textContent = recordName(entry, field); });
+  panels.addEventListener('input', () => {
+    title.textContent = recordName(entry, field);
+    heading.querySelector('[role="switch"]').setAttribute('aria-label', `Show on website: ${title.textContent}`);
+    ctx.visibilityListeners.forEach(listener => listener());
+  });
   target.append(panels);
   actions(target, view, ctx, routeFor, backRoute);
 }
 
-export function renderEditor(target, section, data, route, ctx) {
+export function renderEditor(target, section, data, route, handlers) {
+  const ctx = { ...handlers, data, visibilityListeners: [] };
   const view = recordView(section, data, route);
   if (!view) return renderSettings(target, section, data, ctx);
   if (view.kind === 'years') return catalog(target, view, ctx, i => ({ year: String(i + 1) }));
@@ -291,7 +337,11 @@ export function renderEditor(target, section, data, route, ctx) {
     target.append(ctx.link('Back to years', {}, 'back record-back'));
     const yearView = { field: view.yearField, list: view.years, index: view.year };
     catalog(target, view, ctx, routeFor);
-    appendPanel(target, 'Archive year', '', [[view.years[view.year], view.yearField.fields[0]]], ctx);
+    const year = view.years[view.year];
+    appendPanel(target, 'Archive year', '', [[year, view.yearField.fields[0]]], ctx);
+    const yearVisibility = visibilityControl(year, recordName(year, view.yearField), ctx);
+    yearVisibility.classList.add('year-visibility');
+    target.append(yearVisibility);
     actions(target, yearView, ctx, i => ({ year: String(i + 1) }), {});
     return;
   }

@@ -119,6 +119,26 @@ test('PUT updates exactly one allowed path in main with the supplied blob SHA an
   }
 });
 
+test('visibility is optional, boolean, and saved intact on editable records', async () => {
+  for (const [id, source] of [['ja', text], ['zh-cn', zh]]) {
+    const document = JSON.parse(source);
+    const entries = [document.video, document.web_project_list[0], document.books.list[0], document.projects.list[0],
+      document.projects.imgs[0], document.events.years[0], document.events.years[0].items[0]];
+    for (const entry of entries) {
+      entry.visible = 'false';
+      assert.throws(() => validateDocument(JSON.stringify(document)), /expected true or false/);
+      entry.visible = false;
+    }
+    entries[2].visible = true;
+    const edited = JSON.stringify(document);
+    assert.deepEqual(validateDocument(edited), document);
+    const { send, calls } = setup();
+    const response = await send(`${path}/document?id=${id}`, { body: JSON.stringify({ text: edited, revision: `${id}:${blob}` }) });
+    assert.equal(response.status, 200);
+    assert.deepEqual(JSON.parse(Buffer.from(calls.at(-1).content, 'base64').toString('utf8')), document);
+  }
+});
+
 test('GitHub conflict and upstream failures are safe and never retried', async () => {
   const body = JSON.stringify({ text, revision });
   for (const [options, status, code] of [

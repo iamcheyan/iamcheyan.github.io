@@ -13,7 +13,8 @@
 <meta name="description" content="澈言的个人网站">
 <link rel="stylesheet" href="static/che.css">
 <script src="static/script.js"></script>
-<script src="static/content.js" defer></script>
+<style>html:not([data-content-state="ready"]) [data-live-visibility], [data-live-visibility][hidden] { display:none!important }</style>
+<script src="static/content.js?v=2" defer></script>
 <link rel="icon" href="static/favicon.ico" type="image/x-icon">
 <!-- 百度统计 -->
 <script>
@@ -65,6 +66,7 @@
 
 	
 	<p id="content-status" role="status" hidden></p>
+	<noscript><p>Enable JavaScript to see projects, publications, media and the documentary. プロジェクトや出版物の表示には JavaScript が必要です。请启用 JavaScript 查看项目、书籍和媒体。</p></noscript>
 	<!-- 关于我 -->
 	<div class="box about">
 		<div class="text">
@@ -100,7 +102,7 @@
 					</form>
 				</div>
 			</nav>
-			<div class="youtube-video" onclick="openVideoModal()">
+			<div class="youtube-video" data-live-visibility onclick="openVideoModal()">
 				<h3 id="video-title"></h3>
 				<div class="youtube-video-image">
 					<img src="static/video.png" alt="" id="video-alt">
@@ -135,24 +137,24 @@
 		</div>
 	</div>
 	<!-- 项目 -->
-	<div class="box project-list" id="web-project-list">
+	<div class="box project-list" id="web-project-list" data-live-visibility>
 		<h3 id="projects-books-title"></h3>
 		<div class="c" id="web-project-items"></div>
 	</div>
 	<!-- 出版物 -->
-	<div class="box project-list" id="book-list">
+	<div class="box project-list" id="book-list" data-live-visibility>
 		<h3 id="books-title"></h3>
 		<div class="c" id="project-items"></div>
 		<p class="link" id="books-platforms"></p>
 	</div>
 	<!-- 其它参与项目 -->
-	<div class="box project">
+	<div class="box project" id="other-projects-section" data-live-visibility>
 		<h3 id="projects-title"></h3>
 		<ul class="b" id="projects-list"></ul>
 		<ul class="c" id="projects-img-list"></ul>
 	</div>
 	<!-- 对于我的报道 -->
-	<div class="box reports">
+	<div class="box reports" id="events-section" data-live-visibility>
 		<h3 class="go_blog link" id="events-title"></h3>
 		<div class="b" id="events-list"></div>
 	</div>

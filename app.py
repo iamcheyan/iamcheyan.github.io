@@ -82,6 +82,21 @@ def indent_html(html_snippet: str, prefix: str) -> str:
 
 
 
+def is_shown(item: dict) -> bool:
+    return item.get("visible") is not False
+
+
+def is_gallery_shown(image: dict, credits: list[dict]) -> bool:
+    if not is_shown(image):
+        return False
+    alt = (image.get("alt") or "").strip()
+    matches = [credit for credit in credits if alt and credit.get("title", "").strip() == alt]
+    link = (image.get("link") or "").strip()
+    if not matches and link and link != "#":
+        matches = [credit for credit in credits if (credit.get("link") or "").strip() == link]
+    return not matches or any(is_shown(credit) for credit in matches)
+
+
 def replace_template_placeholders(template: str, data: dict, lang_config: dict) -> str:
     """Replace placeholders in template with actual data."""
     # 设置语言属性
@@ -161,11 +176,15 @@ def replace_template_placeholders(template: str, data: dict, lang_config: dict) 
         template = re.sub(r'(<a[^>]*id="github-project-link"[^>]*>)[^<]*(</a>)', rf'\1{html_text(github_link_text)}\2', template)
     
     # 生成并替换项目列表
-    web_projects_html = render_web_projects(data.get("web_project_list", []))
-    books_html = render_books(data.get("books", {}).get("list", []))
-    projects_list_html = render_projects_list(data.get("projects", {}).get("list", []))
-    projects_img_html = render_project_images(data.get("projects", {}).get("imgs", []))
+    projects = data.get("projects", {})
+    credits = projects.get("list", [])
+    web_projects_html = render_web_projects([item for item in data.get("web_project_list", []) if is_shown(item)])
+    books_html = render_books([item for item in data.get("books", {}).get("list", []) if is_shown(item)])
+    projects_list_html = render_projects_list([item for item in credits if is_shown(item)])
+    projects_img_html = render_project_images([item for item in projects.get("imgs", []) if is_gallery_shown(item, credits)])
     events_html = render_events(data.get("events", {}).get("years", []))
+    if not is_shown(data.get("video", {})):
+        template = template.replace('class="youtube-video" data-live-visibility', 'class="youtube-video" data-live-visibility hidden')
     
     if web_projects_html:
         _indent_web = indent_html(web_projects_html, "\t\t\t")
@@ -293,8 +312,12 @@ def render_project_images(items: list[dict]) -> str:
 def render_events(events: list[dict]) -> str:
     parts: list[str] = []
     for block in events:
+        if not is_shown(block):
+            continue
+        items = [item for item in block.get("items", []) if is_shown(item)]
+        if not items:
+            continue
         year = html_text(block.get("year", ""))
-        items = block.get("items", [])
         # 将当年包含图片的事件置于列表前方（稳定排序，保持原相对顺序）
         try:
             items = sorted(items, key=lambda x: 0 if x.get("photo") else 1)

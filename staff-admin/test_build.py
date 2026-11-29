@@ -41,3 +41,29 @@ class PublicBuildTest(unittest.TestCase):
         self.build()
         self.assertIn(marker, (self.root / LOCALES[name]).read_text(encoding="utf-8"))
         self.assertEqual((self.root / "index.html").read_bytes(), (ROOT / "index.html").read_bytes())
+
+    def test_hidden_records_are_filtered_from_the_static_build(self):
+        path = self.root / "data" / "content_zh.json"
+        content = json.loads(path.read_text(encoding="utf-8"))
+        content["video"]["visible"] = False
+        for marker, item, field in [
+            ("Hidden web project", content["web_project_list"][0], "title"),
+            ("Hidden book", content["books"]["list"][0], "title"),
+            ("Hidden credit", content["projects"]["list"][0], "title"),
+            ("Hidden event", content["events"]["years"][0]["items"][0], "text"),
+            ("Hidden year", content["events"]["years"][1], "year"),
+        ]:
+            item[field] = marker
+            item["visible"] = False
+        # Some existing credits share destinations; use a unique pair to test inheritance.
+        content["projects"]["list"][0]["link"] = "https://example.test/sole-credit"
+        content["projects"]["imgs"][0].update(title="Image hidden with credit", link="https://example.test/sole-credit")
+        content["projects"]["imgs"][1].update(title="Independently hidden image", visible=False)
+        path.write_text(json.dumps(content, ensure_ascii=False), encoding="utf-8")
+        self.build()
+        output = (self.root / "index.zh-cn.html").read_text(encoding="utf-8")
+        for label in ("Hidden web project", "Hidden book", "Hidden credit", "Hidden event", "Hidden year",
+                      "Image hidden with credit", "Independently hidden image"):
+            self.assertNotIn(label, output)
+        self.assertIn('class="youtube-video" data-live-visibility hidden', output)
+        self.assertIn('id="about-me-title"', output)
