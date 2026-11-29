@@ -162,6 +162,33 @@ function openRecord(record, replace = false) {
   ($('fields').querySelector('.record-title, .catalog h3') || $('document-title')).focus();
 }
 
+function drawSectionLinks() {
+  const links = $('section-links');
+  links.replaceChildren();
+  const state = states[locale];
+  for (const item of sections) {
+    const link = element('a', item.name);
+    link.href = viewURL({ section: item, record: {} }).href;
+    link.dataset.section = item.id;
+    link.setAttribute('lang', 'en');
+    if (item === activeSection) link.setAttribute('aria-current', 'page');
+    if (dirty(state) && item === activeSection) {
+      const draft = element('span', undefined, 'draft-mark');
+      draft.setAttribute('aria-hidden', 'true');
+      draft.textContent = '•';
+      link.append(draft);
+      link.setAttribute('aria-description', 'Unsaved changes in this language');
+    }
+    link.addEventListener('click', event => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      navigate({ section: item, record: {} });
+      $('document-title').focus();
+    });
+    links.append(link);
+  }
+}
+
 function drawLibrary() {
   const query = $('content-search').value.trim().toLowerCase();
   const library = $('website-library');
@@ -176,6 +203,7 @@ function drawLibrary() {
     const heading = element('div');
     heading.append(element('h2', group.name), element('p', group.caption, 'section-caption'));
     header.append(heading, element('p', String(indexes.length), 'count-pill'));
+    header.classList.add('library-group-heading');
     const rows = element('div', undefined, 'website-items');
     for (const index of indexes) {
       const item = sections[index];
@@ -320,8 +348,13 @@ function update() {
   else $('studio-crumb').setAttribute('aria-current', 'page');
   $('website-browser').hidden = documentOpen;
   $('website-document').hidden = !documentOpen;
+  if (documentOpen) $('nav-website').removeAttribute('aria-current');
+  else $('nav-website').setAttribute('aria-current', 'page');
+  drawSectionLinks();
   const libraryURL = viewURL({ section: null });
-  for (const link of document.querySelectorAll('[data-library]')) link.href = libraryURL.href;
+  for (const link of document.querySelectorAll('[data-library]')) {
+    link.href = link.id === 'nav-website' ? viewURL({ section: null, group: 'all', query: '' }).href : libraryURL.href;
+  }
   $('sign-in').href = location.href;
   $('status').textContent = state.problem?.message || (state.loading ? `Loading ${labels[locale]}…` : state.busy ? 'Working…' : state.notice ||
     (state.conflict ? 'Conflict: your draft is still here.' : dirty(state) ? `${labels[locale]} has unsaved changes.` : 'No unsaved changes.'));
@@ -434,13 +467,19 @@ if (live || loopback) {
   $('save-note').textContent = live ? 'Save to publish. Hidden items are still in the public repository.' : 'Preview only · no files are changed.';
   $('toolbar').hidden = false;
   $('nav-website').hidden = false;
-  $('nav-website').addEventListener('click', showLibrary);
+  $('section-navigation').hidden = false;
   $('website-back').addEventListener('click', showLibrary);
   for (const link of document.querySelectorAll('[data-library]')) {
     link.addEventListener('click', event => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      showLibrary();
+      if (link.id === 'nav-website') {
+        category = 'all';
+        $('content-search').value = '';
+        navigate({ section: null, group: 'all', query: '' });
+      } else {
+        showLibrary();
+      }
       $('studio-title').focus();
       $('website-overview-heading').scrollIntoView({ block: 'start' });
     });

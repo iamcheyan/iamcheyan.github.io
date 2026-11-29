@@ -10,18 +10,24 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src https://iamcheyan.com/static/; connect-src 'self' https://raw.githubusercontent.com/iamcheyan/iamcheyan.github.io/main/data/; base-uri 'none'; form-action 'none'">
   <meta name="staff-origin" content="https://staff.example.invalid">
   <title>Iam Cheyan · Content Studio</title>
-  <link rel="stylesheet" href="./admin.css?v=8">
-  <script type="module" src="./admin.js?v=8"></script>
+  <link rel="stylesheet" href="./admin.css?v=9">
+  <script type="module" src="./admin.js?v=9"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <aside class="sidebar" aria-label="Staff workspace">
     <a class="sidebar-brand" href="#website-overview-heading" data-library><span class="brand-wordmark">Iam Cheyan</span><span class="brand-caption">PERSONAL WEBSITE</span></a>
     <a class="workspace-label" href="#website-overview-heading" data-library><span class="workspace-monogram" aria-hidden="true">C</span><div><strong>Cheyan Studio</strong><span>Personal website CMS</span></div></a>
-    <p class="nav-label">WORKSPACE</p>
-    <nav class="staff-sections" aria-label="Workspace navigation">
-      <button type="button" id="nav-website" aria-pressed="true" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M2.5 7.5h15m-10 0v9"/></svg><span>Website content</span></button>
-    </nav>
+    <div class="nav-scroll">
+      <p class="nav-label">WORKSPACE</p>
+      <nav class="staff-sections" aria-label="Workspace navigation">
+        <a id="nav-website" href="#website-overview-heading" data-library hidden><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M2.5 7.5h15m-10 0v9"/></svg><span>All content</span></a>
+      </nav>
+      <div id="section-navigation" hidden>
+        <p class="nav-label">CONTENT</p>
+        <nav id="section-links" class="section-links" aria-label="Content sections"></nav>
+      </div>
+    </div>
     <div class="sidebar-bottom"><a class="site-link" href="https://iamcheyan.com/" target="_blank" rel="noopener noreferrer"><span>View public site</span><span aria-hidden="true">↗</span></a><div class="access-note"><span aria-hidden="true">◈</span><span>Staff workspace<br><small id="access-note">Cloudflare Access</small></span></div></div>
   </aside>
   <header class="masthead"><div class="masthead-inner">
@@ -55,6 +61,7 @@
         <button id="use-latest" class="button secondary" type="button" hidden>Replace this draft with latest</button>
       </aside>
       <nav id="website-browser" aria-label="Content sections">
+        <h2 class="library-title">Website content</h2>
         <div class="library-toolbar"><div id="content-filters" class="content-filters" role="group" aria-label="Content categories"></div><label class="content-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input id="content-search" type="search" placeholder="Search content…" aria-label="Search content" autocomplete="off" maxlength="200"></label></div>
         <p id="content-search-empty" class="status" hidden>No matching sections.</p>
         <div id="website-library" tabindex="-1"></div>

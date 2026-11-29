@@ -17,7 +17,7 @@ const revision = (id, text) => `${id}:${createHash('sha1').update(`blob ${Buffer
 const mime = { html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json' };
 const contentType = path => `${mime[path.split('.').at(-1)]}; charset=utf-8`;
 const field = (page, name) => page.getByRole('textbox', { name, exact: true });
-const library = page => page.getByRole('navigation', { name: 'Content sections' });
+const library = page => page.locator('#website-library');
 const nav = (page, name) => library(page).getByRole('button', { name, exact: true });
 async function openSection(page, name) {
   await page.getByRole('tabpanel').waitFor();
@@ -66,7 +66,7 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   await page.getByRole('heading', { name: 'Website content' }).getByRole('link').click();
   assert.equal(new URL(page.url()).hash, '#website-library');
   assert.ok(await page.locator('#website-library').evaluate(node => node === document.activeElement));
-  assert.equal(await library(page).getByRole('heading').count(), 2);
+  assert.equal(await page.locator('#website-library .website-group').count(), 2);
   const historyBeforeSearch = await page.evaluate(() => history.length);
   await search.fill('書');
   await search.fill('書籍');
@@ -226,11 +226,41 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto(origin);
-  await openSection(page, 'About');
+  const sectionsNav = page.getByRole('navigation', { name: 'Content sections' });
+  const workspaceNav = page.getByRole('navigation', { name: 'Workspace navigation' });
+  await sectionsNav.getByRole('link', { name: 'Web projects', exact: true }).click();
+  await page.getByRole('link', { name: project.title, exact: true }).waitFor();
+  assert.equal(await sectionsNav.getByRole('link', { name: 'Web projects', exact: true }).getAttribute('aria-current'), 'page');
+  assert.equal(await workspaceNav.getByRole('link', { name: 'All content' }).getAttribute('aria-current'), null);
+  await workspaceNav.getByRole('link', { name: 'All content' }).click();
+  await page.locator('.website-group').first().waitFor();
+  assert.equal(await workspaceNav.getByRole('link', { name: 'All content' }).getAttribute('aria-current'), 'page');
+  for (const id of ['about', 'titles', 'contact', 'video', 'resume', 'github-link', 'web-projects', 'books', 'other-projects', 'media-events', 'footer']) {
+    const entry = sectionsNav.locator(`a[data-section="${id}"]`);
+    await entry.click();
+    assert.equal(new URL(page.url()).searchParams.get('section'), id);
+    assert.equal(await entry.getAttribute('aria-current'), 'page');
+  }
+  await workspaceNav.getByRole('link', { name: 'All content' }).click();
+  assert.deepEqual(urlState(page), { lang: 'ja' });
+  await sectionsNav.getByRole('link', { name: 'Books', exact: true }).click();
+  await workspaceNav.getByRole('link', { name: 'All content' }).click();
+  await page.getByRole('button', { name: 'Profile & site', exact: true }).click();
+  await workspaceNav.getByRole('link', { name: 'All content' }).click();
+  assert.deepEqual(urlState(page), { lang: 'ja' });
+  assert.equal(await page.getByRole('searchbox', { name: 'Search content' }).inputValue(), '');
+  await page.setViewportSize({width:390,height:900});
+  await sectionsNav.getByRole('link', { name: 'Books', exact: true }).click();
+  await page.locator('.catalog-books').waitFor();
+  await page.getByRole('link', { name: originals.ja.books.list[0].title, exact: true }).click();
+  await page.setViewportSize({ width: 1280, height: 900 });
   await field(page, 'Title').waitFor();
   const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
   assert.equal(await breadcrumb.getByRole('link', { name: 'Iam Cheyan' }).getAttribute('href'), 'https://iamcheyan.com/');
   assert.equal(await page.getByRole('banner').getByRole('link', { name: 'GitHub' }).getAttribute('href'), 'https://github.com/iamcheyan/iamcheyan.github.io');
+  assert.equal(await breadcrumb.locator('[aria-current="page"]').textContent(), 'Books');
+  await sectionsNav.getByRole('link', { name: 'About', exact: true }).click();
+  await field(page, 'Biography (legacy HTML)').waitFor();
   assert.equal(await breadcrumb.locator('[aria-current="page"]').textContent(), 'About');
   const published = page.getByRole('heading', { name: 'About', exact: true }).getByRole('link');
   assert.equal(await published.getAttribute('href'), 'https://iamcheyan.com/#about-me-title');
@@ -238,15 +268,16 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   const editorURL = page.url();
   await field(page, 'Title').fill('Unpublished draft');
   assert.equal(page.url(), editorURL);
+  assert.equal(await sectionsNav.getByRole('link', { name: 'About', exact: true }).locator('.draft-mark').count(), 1);
   await breadcrumb.getByRole('link', { name: 'Content Studio' }).press('Enter');
-  await library(page).waitFor();
+  await page.locator('.website-group').first().waitFor();
   assert.deepEqual(urlState(page), { lang: 'ja' });
   await page.goBack();
   await field(page, 'Title').waitFor();
   assert.deepEqual(urlState(page), { lang: 'ja', section: 'about' });
   assert.equal(await field(page, 'Title').inputValue(), 'Unpublished draft');
   await page.goForward();
-  await library(page).waitFor();
+  await page.locator('.website-group').first().waitFor();
   assert.deepEqual(urlState(page), { lang: 'ja' });
   await openSection(page, 'About');
   assert.equal(await field(page, 'Title').inputValue(), 'Unpublished draft');
@@ -258,7 +289,7 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   assert.equal(await published.getAttribute('href'), 'https://iamcheyan.com/index.zh-cn.html#about-me-title');
   assert.equal(await page.locator('#document-path').getAttribute('href'), 'https://github.com/iamcheyan/iamcheyan.github.io/blob/main/data/content_zh.json');
   await page.locator('.sidebar-brand').click();
-  await library(page).waitFor();
+  await page.locator('.website-group').first().waitFor();
   await openSection(page, 'Resume');
   await field(page, 'Download button text').fill(originals.ja.resume_download_text);
   await activate(page, 'ja');
