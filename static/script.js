@@ -75,7 +75,13 @@
         var dateEl = document.getElementById("event-photo-modal-date");
         if (img) { img.src = src || ""; img.alt = caption || title || ""; }
         if (titleEl) titleEl.textContent = title || "";
-        if (descEl) descEl.innerHTML = caption || ""; // 允许 <br> 等内联标记
+        if (descEl) {
+            descEl.replaceChildren();
+            (caption || "").split(/<br\s*\/?>/i).forEach(function (line, index) {
+                if (index) descEl.append(document.createElement("br"));
+                descEl.append(line);
+            });
+        }
         if (dateEl) dateEl.textContent = date || "";
         modal.classList.add("open");
         document.body.style.overflow = "hidden";
@@ -112,7 +118,7 @@
                 (fig.querySelector("img") ? fig.querySelector("img").src : "");
             var caption = fig.getAttribute("data-caption") || (function () {
                 var capEl = fig.querySelector(".event-photo-caption");
-                return capEl ? capEl.innerHTML : "";
+                return capEl ? capEl.textContent : "";
             })();
             openEventPhotoModal(src, caption,
                 fig.getAttribute("data-title") || "",

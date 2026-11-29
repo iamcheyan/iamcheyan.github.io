@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://raw.githubusercontent.com/iamcheyan/iamcheyan.github.io/main/data/; base-uri 'none'; form-action 'none'">
+  <meta name="staff-origin" content="https://staff.example.invalid">
+  <title>Content desk · Iam Cheyan</title>
+  <link rel="stylesheet" href="./cds-tokens.css">
+  <link rel="stylesheet" href="./admin.css">
+  <script type="module" src="./admin.js?v=2"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to editor</a>
+  <header class="shell">
+    <div class="topbar"><a href="https://iamcheyan.com/">Iam Cheyan ↗</a><span id="mode">Staff workspace</span></div>
+    <div class="navbar">
+      <div><p class="eyebrow">Personal site / CMS</p><h1>Content desk</h1></div>
+      <p id="destination"></p>
+    </div>
+  </header>
+  <main class="shell" id="main">
+    <noscript>This editor needs JavaScript.</noscript>
+    <div class="toolbar" id="toolbar" hidden>
+      <div role="tablist" aria-label="Content language">
+        <button type="button" role="tab" id="tab-ja" aria-controls="locale-panel" aria-selected="true" data-locale="ja">JA <span lang="ja">日本語</span></button>
+        <button type="button" role="tab" id="tab-zh-cn" aria-controls="locale-panel" aria-selected="false" tabindex="-1" data-locale="zh-cn">ZH-CN <span lang="zh-CN">简体中文</span></button>
+      </div>
+      <button type="button" class="primary" id="save" disabled>Save JA</button>
+    </div>
+    <div class="feedback">
+      <p id="status" role="status">Loading editor…</p>
+      <button id="retry" type="button" hidden>Retry loading</button>
+      <a id="sign-in" href="" target="_blank" rel="noopener" hidden>Open staff sign-in in a new tab ↗</a>
+    </div>
+    <div id="locale-panel" role="tabpanel" aria-labelledby="tab-ja" hidden>
+      <aside id="conflict" hidden aria-labelledby="conflict-title">
+        <h2 id="conflict-title">Review latest version</h2>
+        <p>Saving is paused for this locale. Copy any edits you want to keep, then load the latest version and reapply them. Other locale drafts are not affected.</p>
+        <button id="read-latest" type="button">Load latest for comparison</button>
+        <label id="latest-wrap" hidden>Latest version (read-only JSON)<textarea id="latest" readonly rows="7" spellcheck="false"></textarea></label>
+        <button id="use-latest" type="button" hidden>Replace this draft with latest</button>
+      </aside>
+      <div class="workspace" id="workspace" hidden>
+        <nav id="sections" aria-label="Content sections"></nav>
+        <section class="editor" aria-labelledby="section-title">
+          <p class="eyebrow" id="file"></p>
+          <h2 class="cds-section-heading" id="section-title"><span class="cds-section-heading__title" id="section-name"></span><span class="cds-section-heading__label" aria-hidden="true" lang="ja" id="section-label"></span></h2>
+          <p class="hint">Existing HTML is shown as text. Image fields are paths or URLs; this editor does not upload files.</p>
+          <div id="fields"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,29 @@
+# Personal site content desk
+
+This static editor manages the existing Japanese and Simplified Chinese JSON. In live mode it reads the selected file directly from public GitHub Raw on `main`, without credentials, and computes its Git blob SHA-1 from the exact bytes. **Save** sends that revision and the edited JSON to the same-origin Cloudflare Access-protected Worker, which commits only the selected locale directly to `main`. Legacy HTML is edited as text. There are no browser tokens, runtime dependencies, or image uploads. Unsaved drafts stay in the tab, are independent per locale, and are not persisted across page reloads.
+
+On conflict, **Load latest for comparison** bypasses the browser cache and reads GitHub Raw again. Copy any edits you want to keep, replace the draft with the latest version, then reapply the edits. GitHub Raw's CDN can still lag; if it keeps returning the same revision, wait and check again. GitHub rejects a stale blob SHA rather than silently overwriting the file.
+
+## Local preview and checks
+
+From the repository root with Node 22+:
+
+```sh
+work=$(mktemp -d)
+node staff-admin/build.mjs "$work/site"
+python3 -m http.server 8000 --bind 127.0.0.1 --directory "$work/site"
+```
+
+Open <http://127.0.0.1:8000/>. The preview build copies the two source files verbatim; **Save preview** updates the in-tab baseline only. Refresh to restore the source. The build takes a new output directory. `cds-tokens.css` is a self-contained snapshot of the Cheyan Design System tokens.
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s staff-admin -p 'test_build.py'
+cd personal-cms-worker
+npm ci
+npx playwright install chromium webkit
+npm test
+PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/ms-playwright" npm run test:browser
+npm run build  # Wrangler dry-run only
+```
+
+For rollout configuration and the API contract, see [personal-cms-worker/README.md](../personal-cms-worker/README.md). A live save is a public commit, not a private draft or preview. The public homepage reads the matching JSON from GitHub Raw after its cache refreshes. A save only changes `data/`, so it does not trigger the static fallback build, which runs on non-data changes to `main` or on manual dispatch from `main`.

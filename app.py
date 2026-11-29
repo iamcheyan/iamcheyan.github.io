@@ -96,7 +96,7 @@ def replace_template_placeholders(template: str, data: dict, lang_config: dict) 
     template = re.sub(r'href="/index\.html"[^>]*', f'href="/index.html"{ja_class}', template)
     template = re.sub(r'href="/index\.zh-cn\.html"[^>]*', f'href="/index.zh-cn.html"{zh_class}', template)
     
-    # JavaScript代码已在模板中移除，无需额外处理
+    # 生成静态回退内容；浏览器通过 static/content.js 从 GitHub Raw 更新正文。
     
     # 替换各个ID的内容
     replacements = {
@@ -136,6 +136,8 @@ def replace_template_placeholders(template: str, data: dict, lang_config: dict) 
             )
         else:
             value = content if element_id in html_fields else html_text(content)
+            if element_id == 'contact-email':
+                value = value.replace('@', '&#64;')
             # 单条正则同时覆盖“无内容标签”与“含空白自闭合标签”（如 <a …>\n</a>）
             template = re.sub(
                 rf'(<[^>]*id="{element_id}"[^>]*>)(\s*</[^>]*>)',
@@ -150,7 +152,8 @@ def replace_template_placeholders(template: str, data: dict, lang_config: dict) 
     if twitter_link != "#":
         template = re.sub(r'(id="contact-twitter"[^>]*href=")[^"]*(")', rf'\1{html_attr(twitter_link)}\2', template)
     if email_link != "#":
-        template = re.sub(r'(id="contact-email"[^>]*href=")[^"]*(")', rf'\1{html_attr(email_link)}\2', template)
+        email_href = html_attr(email_link).replace('@', '&#64;')
+        template = re.sub(r'(id="contact-email"[^>]*href=")[^"]*(")', rf'\1{email_href}\2', template)
     if github_project_url != "#":
         template = re.sub(r'href="#" id="github-project-link"', f'href="{html_attr(github_project_url)}" id="github-project-link"', template)
         # 同时更新链接文本

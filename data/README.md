@@ -22,7 +22,7 @@
 
 ## 数据结构
 
-这些JSON文件包含了网站的所有动态内容，通过 `app.py` 脚本读取并渲染到HTML模板中。
+公开首页的浏览器脚本从 GitHub Raw 的 `main/data/` 读取对应语言的 JSON。`app.py` 也读取同样的文件，生成加载失败或禁用 JavaScript 时使用的静态 HTML。
 
 ### 主要字段说明
 
@@ -72,4 +72,4 @@
 4. **媒体报道**：更新 `events.years`
 5. **联系方式**：修改 `contact` 部分
 
-修改完成后，运行 `python3 app.py` 重新生成HTML文件。
+仅修改 `data/` 的提交不会触发静态构建。更新推送到 `main` 后，浏览器在 GitHub Raw 缓存刷新后即可读到新内容。若要在本地刷新静态回退页，运行 `python3 app.py --build-only`。

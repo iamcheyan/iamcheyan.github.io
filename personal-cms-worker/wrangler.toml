@@ -1,0 +1,17 @@
+name = "iamcheyan-personal-site-cms"
+main = "src/index.mjs"
+account_id = "7793ac4b05d51271cae930930f3da46d"
+compatibility_date = "2026-11-23"
+workers_dev = false
+preview_urls = false
+routes = [
+  { pattern = "staff.iamcheyan.com/api/admin/content/document*", zone_name = "iamcheyan.com" }
+]
+[observability]
+enabled = false
+[vars]
+STAFF_ORIGIN = "https://staff.iamcheyan.com"
+ACCESS_ISSUER = "https://fragrant-wildflower-5f59.cloudflareaccess.com"
+ACCESS_AUD = "e95c151f070f621ed4b206dc5419a3da203553b1d115a6d2bc540fd7cc02098f"
+# Configure PERSONAL_EDITOR_EMAIL privately in Worker settings. Preserve it on upload.
+# PERSONAL_GITHUB_TOKEN is a Worker secret.

@@ -13,6 +13,7 @@
 <meta name="description" content="澈言的个人网站">
 <link rel="stylesheet" href="static/che.css">
 <script src="static/script.js"></script>
+<script src="static/content.js" defer></script>
 <link rel="icon" href="static/favicon.ico" type="image/x-icon">
 <!-- 百度统计 -->
 <script>
@@ -63,6 +64,7 @@
 	</nav>
 
 	
+	<p id="content-status" role="status" hidden></p>
 	<!-- 关于我 -->
 	<div class="box about">
 		<div class="text">
@@ -175,7 +177,7 @@
 				<img src="static/about.png" alt="about" class="about">
 				<img src="static/barcode.png" alt="QR Code" class="barcode">
 			</div>
-			<div class="link-list">
+			<div class="link-list" id="footer-links">
 				<a href="http://www.duokan.com/author/103059/1-1" target="_blank" title="Read my eBooks on Duokan">
 					<img src="static/80cca86b0.png" alt="Read my eBooks on Duokan">
 				</a>
@@ -205,7 +207,7 @@
 			</div>
 		</div>
 		<div class="icp">
-			<span>
+			<span id="footer-copyright">
 				© 2010 -
 				<script>document.write(new Date().getFullYear())</script>&nbsp;
 				<a href="http://iamcheyan.com/">Cheyan</a> All Rights Reserved&nbsp;

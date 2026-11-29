@@ -48,8 +48,8 @@ iamcheyan.com/
 
 - **データ層**: JSONファイルで全ての動的コンテンツを保存
 - **テンプレート層**: HTMLテンプレートでページ構造を定義
-- **レンダリング層**: Pythonスクリプトでデータをテンプレートにレンダリング
-- **出力層**: 静的HTMLファイルを生成
+- **レンダリング層**: `app.py` が日中の静的 HTML を生成し、公開ページでは `static/content.js` が GitHub Raw の `main/data/` から対応する JSON を読み込んで更新
+- **出力層**: JSON を取得できない場合や JavaScript が無効な場合も、生成済みの HTML を表示
 
 #### 2. 多言語サポート
 - 日本語と中国語のバイリンガルサポート
@@ -57,9 +57,8 @@ iamcheyan.com/
 - 対応言語のHTMLファイルを自動生成
 
 #### 3. 自動ビルドフロー
-1. `data/` ディレクトリのJSONコンテンツファイルを修正
-2. `python3 app.py` を実行して静的HTMLを生成
-3. `python3 app.py push` を使用してビルドしGitHubにプッシュ
+- `main` へのプッシュが `data/` 内の変更のみの場合、静的ビルドは実行されません。GitHub Raw のキャッシュ更新後、ブラウザーに新しい内容が反映されます。
+- コード・テンプレート・静的アセットなど `data/` 外の変更を `main` にプッシュすると、GitHub Actions が `python3 app.py --build-only` を実行します。`main` から手動でも実行できます。
 
 ### GitHubホスティング
 
@@ -70,10 +69,7 @@ iamcheyan.com/
 - **ブランチ**: `main`（デフォルトブランチ）
 
 #### 自動デプロイ
-GitHub Pages は `main` ブランチのコンテンツを自動デプロイ：
-- コードを `main` ブランチにプッシュ
-- GitHub が自動検出してウェブサイトを再デプロイ
-- 通常数分で更新が反映
+公開サイトの配信元は引き続き GitHub Pages の `main` ブランチのルートです。GitHub Actions の `GITHUB_TOKEN` で書き戻したコミットは、それ単体では GitHub Pages のビルドを起動しません。静的回退ページもすぐに反映したい場合は、生成した HTML を通常のプッシュに含めてください。Cloudflare Pages Direct Upload は公開サイトのワークフローに含まれていません。切り替える場合は対象プロジェクトと専用のデプロイ資格情報を別途設定してください。
 
 ### 開発ワークフロー
 
@@ -86,8 +82,8 @@ vim data/content_jp.json    # 日本語コンテンツを修正
 
 #### 2. 再ビルド
 ```bash
-# 静的HTMLファイルを生成
-python3 app.py
+# ローカル確認用の静的 HTML を生成
+python3 app.py --build-only
 ```
 
 これにより以下が生成されます：
@@ -103,14 +99,9 @@ python3 -m http.server 8000
 
 #### 4. 本番環境へのデプロイ
 ```bash
-# 方法1：HTMLファイルのみビルド（デフォルト）
-python3 app.py
-
-# 方法2：ビルドしてGitHubにプッシュ
-python3 app.py push
-
-# 方法3：プッシュのみ（HTMLが既に生成済みの場合）
-python3 scripts/push.py
+# 公開サイトのコードを変更した場合は、静的 HTML も再生成
+python3 app.py --build-only
+# 変更をレビューし、必要なファイルだけを通常の Git フローで main に反映
 ```
 
 ### クイックスタート
@@ -128,8 +119,8 @@ cd iamcheyan.github.io
 
 #### コンテンツ修正
 1. `data/content_zh.json` または `data/content_jp.json` を編集
-2. `python3 app.py` を実行してHTMLファイルをビルド
-3. `python3 app.py push` を実行してビルドしGitHubにプッシュ
+2. 必要に応じて `python3 app.py --build-only` でローカル確認用の HTML を生成
+3. コンテンツのみの更新は JSON だけを通常の Git フローで `main` に反映（または [スタッフ CMS](staff-admin/README.md) を使用）
 
 #### カスタム設定
 - **リモートリポジトリ**: `scripts/push.py` の `--remote` パラメータを修正
@@ -163,7 +154,7 @@ cd iamcheyan.github.io
 - **ウェブサイト**: https://iamcheyan.com
 - **GitHub**: https://github.com/iamcheyan
 - **Twitter**: https://x.com/iamcheyan
-- **メール**: me@iamcheyan.com
+- **メール**: [ウェブサイトの連絡先](https://iamcheyan.com/#contact-title)
 
 ### ライセンス
 
@@ -222,8 +213,8 @@ iamcheyan.com/
 
 - **数据层**: JSON文件存储所有动态内容
 - **模板层**: HTML模板定义页面结构
-- **渲染层**: Python脚本将数据渲染到模板
-- **输出层**: 生成静态HTML文件
+- **渲染层**: `app.py` 生成日文、中文静态 HTML；公开首页的 `static/content.js` 从 GitHub Raw 的 `main/data/` 读取对应语言的 JSON 并更新内容
+- **输出层**: JSON 加载失败或禁用 JavaScript 时，继续显示已生成的静态 HTML
 
 #### 2. 多语言支持
 - 支持日语和中文双语
@@ -231,9 +222,8 @@ iamcheyan.com/
 - 自动生成对应语言的HTML文件
 
 #### 3. 自动化构建流程
-1. 修改 `data/` 目录下的JSON内容文件
-2. 运行 `python3 app.py` 生成静态HTML
-3. 使用 `python3 app.py push` 构建并推送到GitHub
+- 推送到 `main` 的变更如果只涉及 `data/`，则跳过静态构建。GitHub Raw 缓存刷新后，浏览器即可读到新内容。
+- 推送到 `main` 的变更如果包含代码、模板、静态资源等 `data/` 以外的文件，GitHub Actions 会运行 `python3 app.py --build-only`。也可以在 `main` 手动运行。
 
 ### GitHub托管
 
@@ -244,10 +234,7 @@ iamcheyan.com/
 - **分支**: `main`（默认分支）
 
 #### 自动部署
-GitHub Pages 会自动部署 `main` 分支的内容：
-- 推送代码到 `main` 分支
-- GitHub 自动检测并重新部署网站
-- 通常在几分钟内更新生效
+公开站点继续由 GitHub Pages 从 `main` 分支根目录发布。GitHub Actions 通过 `GITHUB_TOKEN` 写回的提交不会单独触发 Pages 构建；如果需要同时发布新的静态回退页，请将生成的 HTML 纳入常规推送。公开站点工作流未配置 Cloudflare Pages Direct Upload；若日后迁移，需另外确认目标项目并配置专用部署凭据。
 
 ### 开发工作流
 
@@ -260,8 +247,8 @@ vim data/content_jp.json    # 修改日语内容
 
 #### 2. 重新构建
 ```bash
-# 生成静态HTML文件
-python3 app.py
+# 生成本地预览用的静态 HTML
+python3 app.py --build-only
 ```
 
 这会生成：
@@ -277,14 +264,9 @@ python3 -m http.server 8000
 
 #### 4. 部署到生产环境
 ```bash
-# 方法一：仅构建HTML文件（默认）
-python3 app.py
-
-# 方法二：构建并推送到GitHub
-python3 app.py push
-
-# 方法三：仅推送（如果HTML已生成）
-python3 scripts/push.py
+# 修改公开站点代码时，也重新生成静态 HTML
+python3 app.py --build-only
+# 审核变更后，按常规 Git 流程将所需文件合入 main
 ```
 
 ### 快速开始
@@ -302,8 +284,8 @@ cd iamcheyan.github.io
 
 #### 修改内容
 1. 编辑 `data/content_zh.json` 或 `data/content_jp.json`
-2. 运行 `python3 app.py` 构建HTML文件
-3. 运行 `python3 app.py push` 构建并推送到GitHub
+2. 如需本地预览，运行 `python3 app.py --build-only` 生成 HTML
+3. 只更新内容时，通过常规 Git 流程将 JSON 合入 `main`，或使用[内容后台](staff-admin/README.md)
 
 #### 自定义配置
 - **远程仓库**: 修改 `scripts/push.py` 中的 `--remote` 参数
@@ -337,7 +319,7 @@ cd iamcheyan.github.io
 - **网站**: https://iamcheyan.com
 - **GitHub**: https://github.com/iamcheyan
 - **Twitter**: https://x.com/iamcheyan
-- **邮箱**: me@iamcheyan.com
+- **邮箱**: [网站联系方式](https://iamcheyan.com/index.zh-cn.html#contact-title)
 
 ### 许可证
 
@@ -395,8 +377,8 @@ The website adopts a **data-driven** architecture design:
 
 - **Data Layer**: JSON files store all dynamic content
 - **Template Layer**: HTML templates define page structure
-- **Rendering Layer**: Python scripts render data into templates
-- **Output Layer**: Generate static HTML files
+- **Rendering Layer**: `app.py` generates Japanese and Chinese HTML; on the public homepage, `static/content.js` refreshes the displayed content from the matching JSON in GitHub Raw (`main/data/`)
+- **Output Layer**: The generated HTML remains visible if the JSON is unavailable or JavaScript is disabled
 
 #### 2. Multi-language Support
 - Supports Japanese and Chinese bilingual
@@ -404,9 +386,8 @@ The website adopts a **data-driven** architecture design:
 - Automatically generates corresponding language HTML files
 
 #### 3. Automated Build Process
-1. Modify JSON content files in the `data/` directory
-2. Run `python3 app.py` to generate static HTML
-3. Use `python3 app.py push` to build and push to GitHub
+- A push to `main` that changes only `data/` skips the static build. Browsers see the new content once the GitHub Raw cache refreshes.
+- A push to `main` that changes code, templates, static assets, or other files outside `data/` runs `python3 app.py --build-only` in GitHub Actions. You can also run it manually from `main`.
 
 ### GitHub Hosting
 
@@ -417,10 +398,7 @@ The website is hosted on **GitHub Pages**:
 - **Branch**: `main` (default branch)
 
 #### Auto Deployment
-GitHub Pages automatically deploys content from the `main` branch:
-- Push code to the `main` branch
-- GitHub automatically detects and redeploys the website
-- Usually updates within a few minutes
+The public site still publishes from the root of `main` on GitHub Pages. A workflow writeback using `GITHUB_TOKEN` does not itself trigger a Pages build. To publish refreshed fallback pages with a site change, include the generated HTML in the regular push. Cloudflare Pages Direct Upload is not configured for the public site; a future migration would require confirming the target project and configuring a dedicated deployment credential.
 
 ### Development Workflow
 
@@ -433,8 +411,8 @@ vim data/content_jp.json    # Modify Japanese content
 
 #### 2. Rebuild
 ```bash
-# Generate static HTML files
-python3 app.py
+# Generate static HTML for local preview
+python3 app.py --build-only
 ```
 
 This generates:
@@ -450,14 +428,9 @@ python3 -m http.server 8000
 
 #### 4. Deploy to Production
 ```bash
-# Method 1: Build HTML files only (default)
-python3 app.py
-
-# Method 2: Build and push to GitHub
-python3 app.py push
-
-# Method 3: Push only (if HTML is already generated)
-python3 scripts/push.py
+# Rebuild the static HTML when changing the public site code
+python3 app.py --build-only
+# Review and merge only the required files into main through the normal Git workflow
 ```
 
 ### Quick Start
@@ -475,8 +448,8 @@ cd iamcheyan.github.io
 
 #### Modify Content
 1. Edit `data/content_zh.json` or `data/content_jp.json`
-2. Run `python3 app.py` to build HTML files
-3. Run `python3 app.py push` to build and push to GitHub
+2. Optionally run `python3 app.py --build-only` for a local preview
+3. For a content-only update, merge just the JSON into `main` through the normal Git workflow or use the [staff CMS](staff-admin/README.md)
 
 #### Custom Configuration
 - **Remote Repository**: Modify the `--remote` parameter in `scripts/push.py`
@@ -510,7 +483,7 @@ cd iamcheyan.github.io
 - **Website**: https://iamcheyan.com
 - **GitHub**: https://github.com/iamcheyan
 - **Twitter**: https://x.com/iamcheyan
-- **Email**: me@iamcheyan.com
+- **Email**: [Contact section](https://iamcheyan.com/#contact-title)
 
 ### License
 
