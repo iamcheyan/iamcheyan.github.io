@@ -26,7 +26,7 @@ async function openSection(page, name) {
   await nav(page, name).click();
 }
 const activate = (page, id) => page.locator(`#tab-${id}`).click();
-const noOverflow = async page => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth));
+const noOverflow = async page => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth || [...document.querySelectorAll('body *')].filter(node => node.getBoundingClientRect().right > innerWidth + 1).map(node => `${node.tagName}.${node.className}: ${Math.round(node.getBoundingClientRect().right)}/${innerWidth}`).slice(0,12)));
 const urlState = page => Object.fromEntries(new URL(page.url()).searchParams);
 
 for (const browserType of [chromium, webkit]) test(`${browserType.name()}: preview, live single-locale save, and conflict recovery`, { timeout: 45000 }, async t => {
@@ -60,7 +60,20 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   }));
 
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  assert.equal(await page.locator('select, details, summary, dialog').count(), 0);
+  assert.equal(await page.locator('textarea').evaluateAll(nodes => nodes.filter(node => getComputedStyle(node).resize !== 'none').length), 0);
+  assert.equal(await page.locator('input[type="search"]').evaluate(node => getComputedStyle(node).appearance), 'none');
+  assert.equal(await page.locator('input[type="checkbox"]').evaluateAll(nodes => nodes.filter(node => getComputedStyle(node).appearance !== 'none').length), 0);
+  assert.equal(await page.locator('input[type="date"],input[type="color"],input[type="file"],input[type="radio"]').count(), 0);
+  assert.equal(await page.locator('html').evaluate(node => getComputedStyle(node).scrollbarWidth), 'thin');
+  assert.match(await page.locator('link[rel="stylesheet"]').evaluate(node => [...node.sheet.cssRules].map(rule => rule.cssText).join(' ')), /::-webkit-scrollbar-thumb/);
+  const clearSearch = page.getByRole('button', { name: 'Clear content search' });
   const search = page.getByRole('searchbox', { name: 'Search content' });
+  await search.fill('books');
+  await clearSearch.waitFor({ state: 'visible' });
+  await clearSearch.click();
+  assert.equal(await search.inputValue(), '');
+  assert.ok(await search.evaluate(node => node === document.activeElement));
   await search.waitFor();
   assert.deepEqual(urlState(page), { lang: 'ja' });
   await page.getByRole('heading', { name: 'Website content' }).getByRole('link').click();
@@ -88,6 +101,17 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   assert.equal(await field(page, 'Biography (legacy HTML)').inputValue(), originals.ja.about.me_content);
   assert.equal(await page.locator('#fields .field-section').count(), 2);
   assert.equal(await page.locator('#fields a, #fields script, #fields #profile, #fields #skills').count(), 0);
+  const textarea = field(page, 'Biography (legacy HTML)');
+  const initialHeight = await textarea.evaluate(node => node.getBoundingClientRect().height);
+  const resizeGrip = page.getByRole('button', { name: 'Resize Biography (legacy HTML)' });
+  await resizeGrip.press('ArrowDown');
+  assert.equal(await textarea.evaluate(node => node.getBoundingClientRect().height), initialHeight + 24);
+  const gripBox = await resizeGrip.boundingBox();
+  await page.mouse.move(gripBox.x + gripBox.width / 2, gripBox.y + gripBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(gripBox.x + gripBox.width / 2, gripBox.y + gripBox.height / 2 + 28);
+  await page.mouse.up();
+  assert.ok(await textarea.evaluate((node, height) => node.getBoundingClientRect().height >= height + 48, initialHeight));
   await noOverflow(page);
   await page.setViewportSize({ width: 320, height: 844 });
   await noOverflow(page);

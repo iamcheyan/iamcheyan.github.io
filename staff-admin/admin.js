@@ -1,6 +1,7 @@
 import { recordView, renderEditor, sectionDescription, validRecordRoute } from './editor-views.js?v=8';
 
 const $ = id => document.getElementById(id);
+let fieldId = 0;
 const SAVE_API = '/api/admin/content/document';
 const RAW_MAIN = 'https://raw.githubusercontent.com/iamcheyan/iamcheyan.github.io/main/';
 const PUBLIC_SITE = 'https://iamcheyan.com/';
@@ -142,6 +143,7 @@ function restoreView() {
   activeSection = section;
   recordRoute = record;
   $('content-search').value = query;
+  $('search-clear').hidden = !query;
   const canonical = viewURL({ lang: id, hash });
   if (canonical.href !== location.href) history.replaceState(null, '', canonical);
   drawLibrary();
@@ -264,7 +266,9 @@ function renderField(parent, obj, field, state) {
   label.classList.toggle('field-wide', field.rows > 1 || /URL|link|path|title|heading/i.test(field.name));
   label.append(element('span', field.name, 'edit-label'));
   const input = element('textarea');
+  input.id = `editor-field-${++fieldId}`;
   input.rows = field.rows;
+  input.setAttribute('aria-label', field.name);
   if (field.name.includes('(legacy HTML)')) input.classList.add('markup-field');
   input.spellcheck = !/URL|link|path|HTML/i.test(field.name);
   input.lang = locale === 'ja' ? 'ja' : 'zh-CN';
@@ -274,7 +278,34 @@ function renderField(parent, obj, field, state) {
     else obj[field.key] = input.value;
     changed(state);
   });
-  label.append(input);
+  if (field.rows > 1) {
+    const control = element('div', undefined, 'textarea-control');
+    const grip = button('', () => {});
+    grip.className = 'textarea-grip';
+    grip.setAttribute('aria-label', `Resize ${field.name}`);
+    grip.setAttribute('aria-controls', input.id);
+    grip.title = 'Drag or use arrow keys to resize';
+    let startY = 0, startHeight = 0;
+    grip.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      startY = event.clientY;
+      startHeight = input.getBoundingClientRect().height;
+      grip.setPointerCapture(event.pointerId);
+    });
+    grip.addEventListener('pointermove', event => {
+      if (grip.hasPointerCapture(event.pointerId)) input.style.height = `${Math.min(700, Math.max(90, startHeight + event.clientY - startY))}px`;
+    });
+    grip.addEventListener('pointerup', event => { if (grip.hasPointerCapture(event.pointerId)) grip.releasePointerCapture(event.pointerId); });
+    grip.addEventListener('keydown', event => {
+      const delta = {ArrowDown:24,ArrowRight:24,ArrowUp:-24,ArrowLeft:-24}[event.key];
+      if (delta === undefined) return;
+      event.preventDefault();
+      const height = input.getBoundingClientRect().height;
+      input.style.height = `${Math.min(700, Math.max(90, height + delta))}px`;
+    });
+    control.append(input, grip);
+    label.append(control);
+  } else label.append(input);
   parent.append(label);
 }
 
@@ -487,6 +518,7 @@ if (live || loopback) {
   $('content-search').addEventListener('input', () => {
     const input = $('content-search');
     if (input.value.length > input.maxLength) input.value = input.value.slice(0, input.maxLength);
+    $('search-clear').hidden = !input.value;
     const url = viewURL({ hash: location.hash });
     // Keep typing out of the Back/Forward history.
     if (url.href !== location.href) history.replaceState(null, '', url);
@@ -498,6 +530,11 @@ if (live || loopback) {
     filter.dataset.category = id;
     $('content-filters').append(filter);
   }
+  $('search-clear').addEventListener('click', () => {
+    $('content-search').value = '';
+    $('content-search').dispatchEvent(new Event('input', { bubbles: true }));
+    $('content-search').focus();
+  });
   window.addEventListener('popstate', restoreView);
   restoreView();
 } else {
