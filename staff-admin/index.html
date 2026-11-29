@@ -10,23 +10,29 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src https://iamcheyan.com/static/; connect-src 'self' https://raw.githubusercontent.com/iamcheyan/iamcheyan.github.io/main/data/; base-uri 'none'; form-action 'none'">
   <meta name="staff-origin" content="https://staff.example.invalid">
   <title>Iam Cheyan · Content Studio</title>
-  <link rel="stylesheet" href="./admin.css?v=11">
-  <script type="module" src="./admin.js?v=11"></script>
+  <link rel="stylesheet" href="./admin.css?v=12">
+  <script type="module" src="./admin.js?v=12"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <aside class="sidebar" aria-label="Staff workspace">
     <a class="sidebar-brand" href="#website-overview-heading" data-library><span class="brand-wordmark">Iam Cheyan</span><span class="brand-caption">PERSONAL WEBSITE</span></a>
     <a class="workspace-label" href="#website-overview-heading" data-library><span class="workspace-monogram" aria-hidden="true">C</span><div><strong>Cheyan Studio</strong><span>Personal website CMS</span></div></a>
-    <div class="nav-scroll">
-      <p class="nav-label">WORKSPACE</p>
-      <nav class="staff-sections" aria-label="Workspace navigation">
-        <a id="nav-website" href="#website-overview-heading" data-library hidden><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M2.5 7.5h15m-10 0v9"/></svg><span>All content</span></a>
-      </nav>
-      <div id="section-navigation" hidden>
-        <p class="nav-label">CONTENT</p>
-        <nav id="section-links" class="section-links" aria-label="Content sections"></nav>
+    <div class="nav-scroll-shell">
+      <div id="sidebar-scrollport" class="nav-scroll">
+        <p class="nav-label">WORKSPACE</p>
+        <nav class="staff-sections" aria-label="Workspace navigation">
+          <a id="nav-website" href="#website-overview-heading" data-library hidden><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M2.5 7.5h15m-10 0v9"/></svg><span>All content</span></a>
+        </nav>
+        <div id="section-navigation" hidden>
+          <p class="nav-label">CONTENT</p>
+          <div class="section-links-shell">
+            <nav id="section-links" class="section-links" aria-label="Content sections"></nav>
+            <div id="section-scrollbar" class="custom-scrollbar horizontal-scrollbar" role="scrollbar" aria-label="Content navigation scroll" aria-orientation="horizontal" aria-controls="section-links" tabindex="0" hidden><span></span></div>
+          </div>
+        </div>
       </div>
+      <div id="sidebar-scrollbar" class="custom-scrollbar vertical-scrollbar" role="scrollbar" aria-label="Sidebar scroll position" aria-orientation="vertical" aria-controls="sidebar-scrollport" tabindex="0" hidden><span></span></div>
     </div>
     <div class="sidebar-bottom"><a class="site-link" href="https://iamcheyan.com/" target="_blank" rel="noopener noreferrer"><span>View public site</span><span aria-hidden="true">↗</span></a><div class="access-note"><span aria-hidden="true">◈</span><span>Staff workspace<br><small id="access-note">Cloudflare Access</small></span></div></div>
   </aside>
@@ -80,5 +86,6 @@
     </div>
     <footer class="footer"><span>IAM CHEYAN · CONTENT STUDIO</span><span>Only publish information intended for the public website.</span></footer>
   </main>
+  <div id="page-scrollbar" class="custom-scrollbar vertical-scrollbar" role="scrollbar" aria-label="Page scroll position" aria-orientation="vertical" aria-controls="main" tabindex="0" hidden><span></span></div>
 </body>
 </html>

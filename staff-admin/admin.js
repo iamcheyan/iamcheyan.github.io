@@ -21,6 +21,67 @@ let activeSection = null;
 let recordRoute = {};
 let category = 'all';
 const tabs = [...document.querySelectorAll('[role="tab"]')];
+const scrollbarRefreshers = new Set();
+let scrollbarsScheduled = false;
+function refreshScrollbars() {
+  if (scrollbarsScheduled) return;
+  scrollbarsScheduled = true;
+  requestAnimationFrame(() => {
+    scrollbarsScheduled = false;
+    scrollbarRefreshers.forEach(refresh => refresh());
+  });
+}
+function mountCustomScrollbar(viewport, rail, axis, page = false, content = viewport) {
+  const thumb = rail.firstElementChild;
+  let drag = null;
+  const read = () => {
+    const client = page ? window.innerHeight : axis === 'x' ? viewport.clientWidth : viewport.clientHeight;
+    const extent = page ? document.documentElement.scrollHeight : axis === 'x' ? viewport.scrollWidth : viewport.scrollHeight;
+    const position = page ? window.scrollY : axis === 'x' ? viewport.scrollLeft : viewport.scrollTop;
+    const track = axis === 'x' ? rail.clientWidth : rail.clientHeight;
+    const maximum = Math.max(0, extent - client);
+    const size = extent > 0 ? Math.min(track, Math.max(30, track * client / extent)) : track;
+    return {client, extent, position, track, maximum, size, travel:Math.max(0,track-size)};
+  };
+  const write = value => {
+    const metrics = read();
+    const position = Math.max(0,Math.min(metrics.maximum,value));
+    if(page) window.scrollTo({top:position,behavior:'auto'});
+    else if(axis==='x') viewport.scrollLeft=position;
+    else viewport.scrollTop=position;
+  };
+  const refresh = () => {
+    let m=read();
+    if(m.maximum<2){rail.hidden=true;return;}
+    // Hidden rails have zero geometry, so reveal before measuring their track.
+    rail.hidden=false;
+    m=read();
+    if(m.track<2){rail.hidden=true;return;}
+    const offset=m.maximum ? m.position/m.maximum*m.travel : 0;
+    thumb.style.transform=axis==='x'?`translateX(${offset}px)`:`translateY(${offset}px)`;
+    if(axis==='x'){thumb.style.width=`${m.size}px`;thumb.style.height='5px';}
+    else{thumb.style.height=`${m.size}px`;thumb.style.width='6px';}
+    rail.setAttribute('aria-valuemin','0');rail.setAttribute('aria-valuemax',String(Math.round(m.maximum)));rail.setAttribute('aria-valuenow',String(Math.round(m.position)));
+  };
+  rail.addEventListener('pointerdown',event=>{
+    if(event.target===thumb){event.preventDefault();rail.focus();rail.setPointerCapture(event.pointerId);const m=read();drag={pointer:event.pointerId,start:axis==='x'?event.clientX:event.clientY,position:m.position,travel:m.travel,maximum:m.maximum};}
+    else{const rect=rail.getBoundingClientRect(),point=axis==='x'?event.clientX-rect.left:event.clientY-rect.top,m=read();write((point-m.size/2)/Math.max(1,m.travel)*m.maximum);}
+  });
+  rail.addEventListener('pointermove',event=>{if(!drag||drag.pointer!==event.pointerId)return;const point=axis==='x'?event.clientX:event.clientY;write(drag.position+(point-drag.start)/Math.max(1,drag.travel)*drag.maximum);});
+  const release=event=>{if(drag?.pointer===event.pointerId){drag=null;if(rail.hasPointerCapture(event.pointerId))rail.releasePointerCapture(event.pointerId);}};
+  rail.addEventListener('pointerup',release);rail.addEventListener('pointercancel',release);
+  rail.addEventListener('keydown',event=>{
+    const m=read(),step=Math.max(40,m.client*.12);let value;
+    if(axis==='y')value={ArrowDown:m.position+step,ArrowUp:m.position-step,PageDown:m.position+m.client*.9,PageUp:m.position-m.client*.9,Home:0,End:m.maximum}[event.key];
+    else value={ArrowRight:m.position+step,ArrowLeft:m.position-step,PageDown:m.position+m.client*.9,PageUp:m.position-m.client*.9,Home:0,End:m.maximum}[event.key];
+    if(value===undefined)return;event.preventDefault();write(value);
+  });
+  const update=()=>refresh();
+  (page ? window : viewport).addEventListener('scroll',update,{passive:true});
+  window.addEventListener('resize',update,{passive:true});
+  const observer=new ResizeObserver(update);observer.observe(content);if(viewport!==content&&!page)observer.observe(viewport);observer.observe(rail);
+  scrollbarRefreshers.add(refresh);refresh();
+}
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -504,6 +565,9 @@ if (live || loopback) {
   $('destination').textContent = live ? 'GitHub / main · Saves go straight to the public repository.' : 'Edits stay in this tab. Refresh to restore the source.';
   $('access-note').textContent = live ? 'Cloudflare Access' : 'Local preview';
   $('toolbar').hidden = false;
+  mountCustomScrollbar(document.documentElement,$('page-scrollbar'),'y',true,document.body);
+  mountCustomScrollbar($('sidebar-scrollport'),$('sidebar-scrollbar'),'y',false,$('section-links'));
+  mountCustomScrollbar($('section-links'),$('section-scrollbar'),'x');
   $('nav-website').hidden = false;
   $('section-navigation').hidden = false;
   $('website-back').addEventListener('click', showLibrary);

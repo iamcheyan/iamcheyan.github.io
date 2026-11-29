@@ -69,7 +69,8 @@ for (const engine of [chromium, webkit]) test(`${engine.name()}: public content 
       await applyTheme();
       assert.equal(await page.locator('html').getAttribute('lang'), locale);
       assert.equal(requests.at(-1), file);
-      assert.equal(await page.locator('#web-project-items > .b').count(), data[file].web_project_list.length);
+      const visibleProjects = data[file].web_project_list.filter(p => p.visible !== false).length;
+      assert.equal(await page.locator('#web-project-items > .b').count(), visibleProjects);
       assert.equal(await snapshot(), before, `${locale} ${width}px ${theme} pixels`);
     }
   }
