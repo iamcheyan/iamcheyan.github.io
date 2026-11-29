@@ -132,7 +132,8 @@
       "title": "YRBOOK BAS",
       "img": "static/yrbook.png",
       "link": "#",
-      "extra": "<p>書籍業界向けに開発されたデータ検索ツール。</p><p>データ分析ツール / 公開：2021年</p>"
+      "extra": "<p>書籍業界向けに開発されたデータ検索ツール。</p><p>データ分析ツール / 公開：2021年</p>",
+      "visible": false
     },
     {
       "title": "Mir2EI2.0",
