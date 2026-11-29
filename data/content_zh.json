@@ -144,7 +144,8 @@
       "title": "文悦字库",
       "img": "static/wenyue.png",
       "link": "https://wenyue.cn/",
-      "extra": "<p>文悦科技（北京）有限公司，成立于2014年，是一家专注于字体设计、开发和销售的公司，获阿里巴巴投资。</p>"
+      "extra": "<p>文悦科技（北京）有限公司，成立于2014年，是一家专注于字体设计、开发和销售的公司，获阿里巴巴投资。</p>",
+      "visible": false
     },
     {
       "title": "GANLINE 橄榄传媒",
@@ -359,7 +360,6 @@
             "photo": "static/pic/G12DnU0agAAppvS.jpg",
             "caption": "2025年9月27日，在日本东京字节跳动旗下TRAE团队举办的「Vibe Coding Journey」活动讲演<br>分享并介绍了我开发的日语视频工具Terebi，也是我学习日语一年后，首次用日语演讲，非常紧张"
           },
-
           {
             "text": "EP-65「聊聊留学打工与亲子关系」刘索隆 x 徹言 x 王路飞",
             "date": "2025-5-19",
