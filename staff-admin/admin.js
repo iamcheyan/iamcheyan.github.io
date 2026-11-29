@@ -1,3 +1,5 @@
+import { recordView, renderEditor, sectionDescription, validRecordRoute } from './editor-views.js?v=7';
+
 const $ = id => document.getElementById(id);
 const SAVE_API = '/api/admin/content/document';
 const RAW_MAIN = 'https://raw.githubusercontent.com/iamcheyan/iamcheyan.github.io/main/';
@@ -15,6 +17,7 @@ const labels = { ja: 'JA', 'zh-cn': 'ZH-CN' };
 const states = Object.fromEntries(Object.keys(paths).map(id => [id, {}]));
 let locale = 'ja';
 let activeSection = null;
+let recordRoute = {};
 let category = 'all';
 const tabs = [...document.querySelectorAll('[role="tab"]')];
 
@@ -110,9 +113,10 @@ const groups = [
   { id: 'works', name: 'Projects & media', caption: 'Portfolio, publications and public activities', indexes: [6, 7, 8, 3, 9] },
 ];
 
-function viewURL({ lang = locale, section = activeSection, group = category, query = $('content-search').value, hash = '' } = {}) {
+function viewURL({ lang = locale, section = activeSection, record = section === activeSection ? recordRoute : {}, group = category, query = $('content-search').value, hash = '' } = {}) {
   const url = new URL(location.href);
-  for (const [key, value] of Object.entries({ lang, section: section?.id, category: group === 'all' ? '' : group, q: query })) {
+  const { collection, year, item } = section ? record : {};
+  for (const [key, value] of Object.entries({ lang, section: section?.id, category: group === 'all' ? '' : group, q: query, collection, year, item })) {
     if (value) url.searchParams.set(key, value);
     else url.searchParams.delete(key);
   }
@@ -127,9 +131,16 @@ function restoreView() {
   const group = groups.find(item => item.id === searchParams.get('category'))?.id ?? 'all';
   const query = (searchParams.get('q') ?? '').slice(0, $('content-search').maxLength);
   const id = Object.hasOwn(paths, lang) ? lang : 'ja';
-  const editorChanged = id !== locale || section !== activeSection;
+  const record = section ? Object.fromEntries(['collection', 'year', 'item'].flatMap(key => {
+    const value = searchParams.get(key);
+    const allowed = key === 'collection' ? section.id === 'other-projects' && value === 'images'
+      : /^[1-9]\d{0,8}$/.test(value ?? '') && (key === 'year' ? section.id === 'media-events' : ['web-projects', 'books', 'other-projects', 'media-events'].includes(section.id));
+    return allowed ? [[key, value]] : [];
+  })) : {};
+  const editorChanged = id !== locale || section !== activeSection || ['collection', 'year', 'item'].some(key => record[key] !== recordRoute[key]);
   category = group;
   activeSection = section;
+  recordRoute = record;
   $('content-search').value = query;
   const canonical = viewURL({ lang: id, hash });
   if (canonical.href !== location.href) history.replaceState(null, '', canonical);
@@ -138,11 +149,17 @@ function restoreView() {
   else update();
 }
 
-function navigate(changes) {
+function navigate(changes, replace = false) {
   const url = viewURL(changes);
   if (url.href === location.href) return;
-  history.pushState(null, '', url);
+  if (replace) history.replaceState(null, '', url);
+  else history.pushState(null, '', url);
   restoreView();
+}
+
+function openRecord(record, replace = false) {
+  navigate({ record }, replace);
+  ($('fields').querySelector('.record-title, .catalog h3') || $('document-title')).focus();
 }
 
 function drawLibrary() {
@@ -213,110 +230,63 @@ function changed(state) {
   state.problem = null;
   update();
 }
-function renderFields(parent, obj, fields, state, depth = 0) {
-  for (const field of fields) {
-    if (field.singular) {
-      renderList(parent, obj[field.key], field, state, depth);
-    } else if (field.fields) {
-      renderFields(parent, obj[field.key], field.fields, state, depth);
-    } else {
-      const label = element('label', undefined, 'edit-field');
-      label.append(element('span', field.name, 'edit-label'));
-      const input = element('textarea');
-      input.rows = field.rows;
-      input.spellcheck = !/URL|link|path|HTML/i.test(field.name);
-      input.lang = locale === 'ja' ? 'ja' : 'zh-CN';
-      input.value = obj[field.key] ?? '';
-      input.addEventListener('input', () => {
-        if (field.optional && input.value === '') delete obj[field.key];
-        else obj[field.key] = input.value;
-        changed(state);
-      });
-      label.append(input);
-      parent.append(label);
-    }
-  }
-}
-function renderList(parent, list, field, state, depth) {
-  const box = element('div', undefined, 'collection');
-  const heading = element(depth ? 'h4' : 'h3');
-  const rows = element('div');
-  const add = button(`Add ${field.singular}`, () => {
-    list.push(blank(field.fields));
-    draw(list.length - 1);
-    rows.lastElementChild.querySelector('textarea')?.focus();
+function renderField(parent, obj, field, state) {
+  const label = element('label', undefined, 'edit-field');
+  label.classList.toggle('field-wide', field.rows > 1 || /URL|link|path|title|heading/i.test(field.name));
+  label.append(element('span', field.name, 'edit-label'));
+  const input = element('textarea');
+  input.rows = field.rows;
+  if (field.name.includes('(legacy HTML)')) input.classList.add('markup-field');
+  input.spellcheck = !/URL|link|path|HTML/i.test(field.name);
+  input.lang = locale === 'ja' ? 'ja' : 'zh-CN';
+  input.value = obj[field.key] ?? '';
+  input.addEventListener('input', () => {
+    if (field.optional && input.value === '') delete obj[field.key];
+    else obj[field.key] = input.value;
     changed(state);
   });
-  add.className = 'back collection-add';
-  function draw(open = -1) {
-    heading.textContent = `${field.name} (${list.length})`;
-    rows.replaceChildren();
-    list.forEach((entry, i) => {
-      const item = element('details', undefined, 'edit-group');
-      item.open = i === open;
-      const summary = element('summary');
-      const setSummary = () => { summary.textContent = `${i + 1}. ${entry[field.labelKey]?.trim() || `Untitled ${field.singular}`}`; };
-      setSummary();
-      const body = element('div', undefined, 'row-body');
-      const fields = element('div');
-      const tools = element('div', undefined, 'row-tools');
-      function move(delta) {
-        [list[i], list[i + delta]] = [list[i + delta], list[i]];
-        draw(i + delta);
-        rows.children[i + delta].querySelector('summary').focus();
-        changed(state);
-      }
-      const up = button('Move up', () => move(-1));
-      const down = button('Move down', () => move(1));
-      up.disabled = i === 0;
-      down.disabled = i === list.length - 1;
-      const remove = button(`Remove ${field.singular}`, () => {
-        const confirm = element('div', undefined, 'row-tools');
-        const cancel = button('Cancel', () => { confirm.remove(); remove.hidden = false; remove.focus(); });
-        confirm.append(element('span', `Remove this ${field.singular} from the draft?`), button('Remove', () => {
-          list.splice(i, 1);
-          draw();
-          (rows.children[Math.min(i, list.length - 1)]?.querySelector('summary') ?? add).focus();
-          changed(state);
-        }), cancel);
-        tools.append(confirm);
-        remove.hidden = true;
-        cancel.focus();
-      });
-      tools.append(up, down, remove);
-      body.append(fields, tools);
-      item.append(summary, body);
-      function populate() {
-        if (!fields.childElementCount) renderFields(fields, entry, field.fields, state, depth + 1);
-      }
-      item.addEventListener('toggle', () => { if (item.open) populate(); });
-      body.addEventListener('input', setSummary);
-      if (item.open) populate();
-      rows.append(item);
-    });
-  }
-  draw();
-  box.classList.add('edit-group');
-  box.append(heading, rows, add);
-  parent.append(box);
+  label.append(input);
+  parent.append(label);
+}
+
+function recordLink(name, record, className) {
+  const link = element('a', name, className);
+  link.href = viewURL({ record }).href;
+  link.addEventListener('click', event => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    openRecord(record);
+  });
+  return link;
+}
+
+function externalLink(name, url) {
+  const link = element('a', `${name} ↗`, 'button secondary reference-link');
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  return link;
 }
 
 function drawEditor() {
   const state = states[locale];
-  $('fields').replaceChildren();
+  const fields = $('fields');
+  fields.replaceChildren();
   if (!state.data || !activeSection) return;
   const selected = activeSection;
+  recordRoute = validRecordRoute(recordView(selected, state.data, recordRoute));
+  const canonical = viewURL({ hash: location.hash });
+  if (canonical.href !== location.href) history.replaceState(null, '', canonical);
   const anchor = publishedAnchors[selected.name];
   $('document-path').textContent = paths[locale];
   $('document-path').href = SOURCE_MAIN + paths[locale];
   $('section-title-text').textContent = selected.name;
   $('published-section').href = publicPage(locale) + (anchor ? `#${anchor}` : '');
-  const simple = element('div', undefined, 'edit-group editor-fields');
-  for (const field of selected.fields) {
-    const container = field.singular || field.fields?.some(child => child.singular) ? $('fields') : simple;
-    renderFields(container, state.data, [field], state);
-  }
-  if (simple.childElementCount) $('fields').prepend(simple);
+  $('editor-description').textContent = sectionDescription(selected.id);
+  renderEditor(fields, selected, state.data, recordRoute, {
+    field: (parent, obj, field) => renderField(parent, obj, field, state),
+    blank, button, link: recordLink, external: externalLink, navigate: openRecord, changed: () => changed(state),
+  });
 }
 
 function update() {
@@ -330,7 +300,12 @@ function update() {
   }
   $('save').textContent = `${live ? 'Save' : 'Save preview'} ${labels[locale]}`;
   $('save').disabled = Boolean(!dirty(state) || state.busy || state.conflict);
-  $('save-actions').hidden = !state.data || (!activeSection && !dirty(state));
+  const hasDraft = Boolean(dirty(state));
+  const record = state.data && activeSection ? recordView(activeSection, state.data, recordRoute) : null;
+  const editableView = activeSection && (!record || record.index >= 0 || record.kind === 'events');
+  const saveActions = $('save-actions');
+  saveActions.hidden = !state.data || (!editableView && !hasDraft);
+  saveActions.toggleAttribute('data-draft', hasDraft);
   $('save-summary').textContent = dirty(state) ? `${labels[locale]} has unsaved changes` : state.notice?.startsWith('Saved ') ? 'Changes saved' : 'No unsaved changes';
   $('locale-panel').setAttribute('aria-labelledby', `tab-${locale}`);
   $('locale-panel').hidden = !state.data;

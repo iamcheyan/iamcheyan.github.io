@@ -36,7 +36,7 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   const live = join(dir, 'live');
   await buildAdmin(preview);
   await buildAdmin(live, origin);
-  assert.deepEqual((await readdir(live)).sort(), ['_headers', 'admin.css', 'admin.js', 'cds-tokens.css', 'index.html']);
+  assert.deepEqual((await readdir(live)).sort(), ['_headers', 'admin.css', 'admin.js', 'cds-tokens.css', 'editor-views.js', 'index.html']);
   for (const [id, path] of Object.entries(paths)) assert.equal(await readFile(join(preview, 'preview', path.split('/').at(-1)), 'utf8'), source[id]);
   const server = createServer(async (req, res) => {
     const path = new URL(req.url, 'http://localhost').pathname.slice(1) || 'index.html';
@@ -55,6 +55,9 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.route('https://iamcheyan.com/static/**', route => route.fulfill({
+    contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>',
+  }));
 
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   const search = page.getByRole('searchbox', { name: 'Search content' });
@@ -67,6 +70,7 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   const historyBeforeSearch = await page.evaluate(() => history.length);
   await search.fill('書');
   await search.fill('書籍');
+  await page.waitForURL(url => url.searchParams.get('q') === '書籍');
   assert.deepEqual(urlState(page), { lang: 'ja', q: '書籍' });
   assert.equal(await page.evaluate(() => history.length), historyBeforeSearch);
   await nav(page, 'Books').waitFor();
@@ -82,7 +86,8 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   assert.ok(await page.getByRole('heading', { name: 'About', exact: true }).evaluate(node => node === document.activeElement));
   await field(page, 'Biography (legacy HTML)').waitFor();
   assert.equal(await field(page, 'Biography (legacy HTML)').inputValue(), originals.ja.about.me_content);
-  assert.equal(await page.locator('#fields section, #fields a, #fields script').count(), 0);
+  assert.equal(await page.locator('#fields .field-section').count(), 2);
+  assert.equal(await page.locator('#fields a, #fields script, #fields #profile, #fields #skills').count(), 0);
   await noOverflow(page);
   await page.setViewportSize({ width: 320, height: 844 });
   await noOverflow(page);
@@ -92,12 +97,47 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   await openSection(page, 'Other projects');
   await page.getByRole('heading', { name: `Project images (${originals['zh-cn'].projects.imgs.length})` }).waitFor();
   await openSection(page, 'Web projects');
-  await page.getByText(originals['zh-cn'].web_project_list[0].title, { exact: false }).first().waitFor();
+  const project = originals['zh-cn'].web_project_list[0];
+  await page.getByRole('link', { name: project.title, exact: true }).waitFor();
+  assert.equal(await page.locator('#fields details, #fields textarea').count(), 0);
+  assert.equal(await page.locator('.catalog-list .catalog-entry').count(), originals['zh-cn'].web_project_list.length);
+  await page.getByRole('link', { name: project.title, exact: true }).click();
+  assert.deepEqual(urlState(page), { lang: 'zh-cn', section: 'web-projects', item: '1' });
+  assert.equal(await field(page, 'Title').inputValue(), project.title);
+  await page.goBack();
+  await page.getByRole('link', { name: project.title, exact: true }).waitFor();
+  await page.goForward();
+  await field(page, 'Title').waitFor();
+  assert.equal(await field(page, 'Title').inputValue(), project.title);
+  await page.getByRole('link', { name: 'Back to records' }).click();
   await page.getByRole('button', { name: 'Add web project' }).click();
   await field(page, 'Title').fill(originals['zh-cn'].web_project_list[0].title);
-  await page.getByRole('button', { name: 'Move up' }).last().click();
+  await page.getByRole('button', { name: 'Move up' }).click();
+  assert.equal(urlState(page).item, String(originals['zh-cn'].web_project_list.length));
+  assert.equal(await field(page, 'Title').inputValue(), project.title);
+  await page.getByRole('button', { name: 'Remove web project' }).click();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  assert.equal(await field(page, 'Title').inputValue(), project.title);
   await page.getByRole('button', { name: 'Remove web project' }).click();
   await page.getByRole('button', { name: 'Remove', exact: true }).click();
+  assert.equal(urlState(page).item, undefined);
+  assert.equal(await page.locator('.catalog-link').count(), originals['zh-cn'].web_project_list.length);
+  assert.ok(!(await page.locator('#save-actions').isVisible()));
+  await openSection(page, 'Media & events');
+  const firstYear = originals['zh-cn'].events.years[0];
+  await page.getByRole('link', { name: firstYear.year, exact: true }).click();
+  assert.equal(urlState(page).year, '1');
+  assert.equal(await field(page, 'Year').inputValue(), firstYear.year);
+  await page.getByRole('link', { name: firstYear.items[0].text.trim(), exact: true }).click();
+  assert.equal(urlState(page).item, '1');
+  assert.equal(await field(page, 'Event text').inputValue(), firstYear.items[0].text);
+  await page.getByRole('link', { name: 'Back to records' }).click();
+  await page.getByRole('button', { name: 'Add event' }).click();
+  await field(page, 'Event text').fill('A temporary event');
+  assert.equal(urlState(page).item, String(firstYear.items.length + 1));
+  await page.getByRole('button', { name: 'Remove event' }).click();
+  await page.getByRole('button', { name: 'Remove', exact: true }).click();
+  assert.equal(await page.locator('.catalog-events .catalog-entry').count(), firstYear.items.length);
   await openSection(page, 'Resume');
   await field(page, 'Download button text').fill(originals.ja.resume_download_text);
   await page.getByRole('button', { name: 'Save preview ZH-CN' }).click();

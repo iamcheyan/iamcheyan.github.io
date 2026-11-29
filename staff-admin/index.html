@@ -7,11 +7,11 @@
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#f7f5f1">
   <meta name="referrer" content="origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://raw.githubusercontent.com/iamcheyan/iamcheyan.github.io/main/data/; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src https://iamcheyan.com/static/; connect-src 'self' https://raw.githubusercontent.com/iamcheyan/iamcheyan.github.io/main/data/; base-uri 'none'; form-action 'none'">
   <meta name="staff-origin" content="https://staff.example.invalid">
   <title>Iam Cheyan · Content Studio</title>
-  <link rel="stylesheet" href="./admin.css?v=6">
-  <script type="module" src="./admin.js?v=6"></script>
+  <link rel="stylesheet" href="./admin.css?v=7">
+  <script type="module" src="./admin.js?v=7"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -63,7 +63,7 @@
         <div class="editor-heading"><button id="website-back" class="back" type="button">← Back to content</button></div>
         <h2 id="document-title" tabindex="-1"><a id="published-section" class="title-link" target="_blank" rel="noopener noreferrer" title="View this section on the public site (opens in a new tab)"><span id="section-title-text"></span> <span class="link-mark" aria-hidden="true">↗</span></a></h2>
         <p class="meta document-source"><a id="document-path" target="_blank" rel="noopener noreferrer" title="View the source file on GitHub (opens in a new tab)"></a> <span class="link-mark" aria-hidden="true">↗</span></p>
-        <p class="section-caption editor-hint">Legacy HTML is shown as text. Image fields take a path or URL.</p>
+        <p id="editor-description" class="intro editor-description"></p>
         <div id="fields" class="edit-document"></div>
       </section>
       <div id="save-actions" class="website-actions" hidden>

@@ -13,7 +13,7 @@ export async function buildAdmin(outDir, staffOrigin) {
   await mkdir(outDir);
   const index = await readFile(new URL('index.html', import.meta.url), 'utf8');
   await writeFile(join(outDir, 'index.html'), index.replace(placeholder, staffOrigin ?? placeholder));
-  for (const name of ['admin.js', 'admin.css', 'cds-tokens.css']) {
+  for (const name of ['admin.js', 'admin.css', 'cds-tokens.css', 'editor-views.js']) {
     await copyFile(new URL(name, import.meta.url), join(outDir, name));
   }
   if (staffOrigin) {

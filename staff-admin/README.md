@@ -8,7 +8,9 @@ On conflict, **Load latest for comparison** bypasses the browser cache and reads
 
 The sidebar, grouped content library, search and document editor reuse the KKAB staff Content Studio layout and stylesheet rules from `apps/reservations-admin/styles.css` at revision `1ccc206`. The personal-site workspace only uses its existing content documents and editor API. Returning to the library or switching languages keeps each language’s unsaved changes in the tab.
 
-The address follows the language, open section, category and search. For example, `/?lang=zh-cn&section=books` opens the Simplified Chinese Books editor. Reloading or sharing a link restores the view, not the draft. Browser Back and Forward restore earlier views without discarding drafts in the same tab; typing in search updates the current history entry instead of adding one per character.
+Projects and publications use thumbnail lists and separate record editors. Credits and gallery images stay independent; media is grouped by year. Single-page settings use labeled rows, with HTML kept as editable source where the public renderer expects it. Inline previews load only existing site images from `iamcheyan.com/static/`.
+
+The address follows the language, open section, category, search and open record. For example, `/?lang=zh-cn&section=books&item=1` opens the first book in the Simplified Chinese list. Record links use positions in the published JSON, which has no record IDs, so reordering or removing entries can change what an old record link opens. Reloading or sharing a link restores the view, not the draft. Browser Back and Forward restore earlier views without discarding drafts in the same tab; typing in search updates the current history entry instead of adding one per character.
 
 ## Local preview and checks
 
