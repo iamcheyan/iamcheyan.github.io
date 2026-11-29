@@ -1,6 +1,9 @@
 const $ = id => document.getElementById(id);
 const SAVE_API = '/api/admin/content/document';
 const RAW_MAIN = 'https://raw.githubusercontent.com/iamcheyan/iamcheyan.github.io/main/';
+const PUBLIC_SITE = 'https://iamcheyan.com/';
+const SOURCE_MAIN = 'https://github.com/iamcheyan/iamcheyan.github.io/blob/main/';
+const publicPage = id => id === 'ja' ? PUBLIC_SITE : `${PUBLIC_SITE}index.zh-cn.html`;
 const MAX_BYTES = 1024 * 1024;
 const encoder = new TextEncoder();
 const isOid = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
@@ -94,6 +97,13 @@ const sections = [
   section('Media & events', 'メディア・イベント', group('events', [collection('years', 'Years', 'year', [text('year', 'Year'), collection('items', 'Events', 'event', [text('text', 'Event text'), text('date', 'Date'), text('link', 'Link (optional)', 1, true), text('photo', 'Photo path or URL (optional)', 1, true), text('caption', 'Photo caption (optional)', 3, true)], 'text')], 'year')])),
   section('Footer', 'フッター', group('footer', [text('links', 'Footer links (legacy HTML)', 4), text('icp', 'Copyright / ICP (legacy HTML)', 4)])),
 ];
+
+// Stable anchors in both published homepages. Site-wide settings open the homepage.
+const publishedAnchors = {
+  About: 'about-me-title', Contact: 'contact-title', Video: 'video-title', Resume: 'about-me-title',
+  'GitHub link': 'github-project-link', 'Web projects': 'web-project-list', Books: 'book-list',
+  'Other projects': 'projects-title', 'Media & events': 'events-title', Footer: 'footer',
+};
 
 const groups = [
   { name: 'Profile & site', caption: 'Profile, navigation and contact details', indexes: [0, 1, 2, 4, 5, 10] },
@@ -264,8 +274,11 @@ function drawEditor() {
   $('fields').replaceChildren();
   if (!state.data || !editing) return;
   const selected = sections[state.section];
+  const anchor = publishedAnchors[selected.name];
   $('document-path').textContent = paths[locale];
-  $('document-title').textContent = selected.name;
+  $('document-path').href = SOURCE_MAIN + paths[locale];
+  $('section-title-text').textContent = selected.name;
+  $('published-section').href = publicPage(locale) + (anchor ? `#${anchor}` : '');
   const simple = element('div', undefined, 'edit-group editor-fields');
   for (const field of selected.fields) {
     const container = field.singular || field.fields?.some(child => child.singular) ? $('fields') : simple;
@@ -289,8 +302,14 @@ function update() {
   $('save-summary').textContent = dirty(state) ? `${labels[locale]} has unsaved changes` : state.notice?.startsWith('Saved ') ? 'Changes saved' : 'No unsaved changes';
   $('locale-panel').setAttribute('aria-labelledby', `tab-${locale}`);
   $('locale-panel').hidden = !state.data;
-  $('website-overview-heading').hidden = editing && Boolean(state.data);
-  $('website-intro').hidden = editing && Boolean(state.data);
+  const documentOpen = editing && Boolean(state.data);
+  $('website-overview-heading').hidden = documentOpen;
+  $('website-intro').hidden = documentOpen;
+  $('site-crumb').href = $('view-site').href = publicPage(locale);
+  $('section-crumb').hidden = $('section-divider').hidden = !documentOpen;
+  $('section-crumb').textContent = documentOpen ? sections[state.section].name : '';
+  if (documentOpen) $('studio-crumb').removeAttribute('aria-current');
+  else $('studio-crumb').setAttribute('aria-current', 'page');
   $('website-browser').hidden = editing;
   $('website-document').hidden = !editing;
   $('status').textContent = state.problem?.message || (state.loading ? `Loading ${labels[locale]}…` : state.busy ? 'Working…' : state.notice ||
@@ -407,6 +426,15 @@ if (live || loopback) {
   $('nav-website').hidden = false;
   $('nav-website').addEventListener('click', showLibrary);
   $('website-back').addEventListener('click', showLibrary);
+  for (const link of document.querySelectorAll('[data-library]')) {
+    link.addEventListener('click', event => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      showLibrary();
+      $('studio-title').focus();
+      $('website-overview-heading').scrollIntoView({ block: 'start' });
+    });
+  }
   $('content-search').addEventListener('input', drawLibrary);
   for (const name of ['All', ...groups.map(group => group.name)]) {
     const filter = button(name, () => {

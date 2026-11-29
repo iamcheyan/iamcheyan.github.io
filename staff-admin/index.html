@@ -10,23 +10,30 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://raw.githubusercontent.com/iamcheyan/iamcheyan.github.io/main/data/; base-uri 'none'; form-action 'none'">
   <meta name="staff-origin" content="https://staff.example.invalid">
   <title>Iam Cheyan · Content Studio</title>
-  <link rel="stylesheet" href="./admin.css?v=4">
-  <script type="module" src="./admin.js?v=4"></script>
+  <link rel="stylesheet" href="./admin.css?v=5">
+  <script type="module" src="./admin.js?v=5"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <aside class="sidebar" aria-label="Staff workspace">
-    <div class="sidebar-brand"><span class="brand-wordmark">Iam Cheyan</span><span class="brand-caption">PERSONAL WEBSITE</span></div>
-    <div class="workspace-label"><span class="workspace-monogram" aria-hidden="true">C</span><div><strong>Cheyan Studio</strong><span>Personal website CMS</span></div></div>
+    <a class="sidebar-brand" href="#website-overview-heading" data-library><span class="brand-wordmark">Iam Cheyan</span><span class="brand-caption">PERSONAL WEBSITE</span></a>
+    <a class="workspace-label" href="#website-overview-heading" data-library><span class="workspace-monogram" aria-hidden="true">C</span><div><strong>Cheyan Studio</strong><span>Personal website CMS</span></div></a>
     <p class="nav-label">WORKSPACE</p>
     <nav class="staff-sections" aria-label="Workspace navigation">
       <button type="button" id="nav-website" aria-pressed="true" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M2.5 7.5h15m-10 0v9"/></svg><span>Website content</span></button>
     </nav>
     <div class="sidebar-bottom"><a class="site-link" href="https://iamcheyan.com/" target="_blank" rel="noopener noreferrer"><span>View public site</span><span aria-hidden="true">↗</span></a><div class="access-note"><span aria-hidden="true">◈</span><span>Staff workspace<br><small id="access-note">Cloudflare Access</small></span></div></div>
   </aside>
-  <header class="masthead"><div class="masthead-inner"><div class="breadcrumb"><span>Iam Cheyan</span><span aria-hidden="true">/</span><strong>Content Studio</strong></div><span class="staff-label"><span class="access-dot" aria-hidden="true"></span><span id="mode">Staff workspace</span></span></div></header>
+  <header class="masthead"><div class="masthead-inner">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a id="site-crumb" href="https://iamcheyan.com/" target="_blank" rel="noopener noreferrer">Iam Cheyan</a><span aria-hidden="true">/</span>
+      <a id="studio-crumb" href="#website-overview-heading" data-library aria-current="page">Content Studio</a>
+      <span id="section-divider" aria-hidden="true" hidden>/</span><strong id="section-crumb" aria-current="page" hidden></strong>
+    </nav>
+    <div class="masthead-actions"><span class="staff-label"><span class="access-dot" aria-hidden="true"></span><span id="mode">Staff workspace</span></span><a href="https://github.com/iamcheyan/iamcheyan.github.io" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a></div>
+  </div></header>
   <main class="shell workspace" id="main" tabindex="-1">
-    <div class="page-heading" id="website-overview-heading"><div><p class="eyebrow">CONTENT STUDIO</p><h1 id="studio-title" tabindex="-1">Website content</h1></div><a class="button secondary" href="https://iamcheyan.com/" target="_blank" rel="noopener noreferrer">View site <span aria-hidden="true">↗</span></a></div>
+    <div class="page-heading" id="website-overview-heading"><div><p class="eyebrow">CONTENT STUDIO</p><h1 id="studio-title" tabindex="-1"><a href="#website-library" class="title-link">Website content <span class="link-mark" aria-hidden="true">↓</span></a></h1></div><a id="view-site" class="button secondary" href="https://iamcheyan.com/" target="_blank" rel="noopener noreferrer">View site <span aria-hidden="true">↗</span></a></div>
     <p class="intro" id="website-intro">Edit the profile, projects, publications and media on the personal website.</p>
     <noscript>This editor needs JavaScript.</noscript>
     <div id="toolbar" class="editor-language-row" hidden>
@@ -50,12 +57,12 @@
       <nav id="website-browser" aria-label="Content sections">
         <div class="library-toolbar"><div id="content-filters" class="content-filters" role="group" aria-label="Content categories"></div><label class="content-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input id="content-search" type="search" placeholder="Search content…" aria-label="Search content" autocomplete="off"></label></div>
         <p id="content-search-empty" class="status" hidden>No matching sections.</p>
-        <div id="website-library"></div>
+        <div id="website-library" tabindex="-1"></div>
       </nav>
       <section id="website-document" aria-labelledby="document-title" hidden>
         <div class="editor-heading"><button id="website-back" class="back" type="button">← Back to content</button></div>
-        <h2 id="document-title" tabindex="-1"></h2>
-        <p id="document-path" class="meta"></p>
+        <h2 id="document-title" tabindex="-1"><a id="published-section" class="title-link" target="_blank" rel="noopener noreferrer" title="View this section on the public site (opens in a new tab)"><span id="section-title-text"></span> <span class="link-mark" aria-hidden="true">↗</span></a></h2>
+        <p class="meta document-source"><a id="document-path" target="_blank" rel="noopener noreferrer" title="View the source file on GitHub (opens in a new tab)"></a> <span class="link-mark" aria-hidden="true">↗</span></p>
         <p class="section-caption editor-hint">Legacy HTML is shown as text. Image fields take a path or URL.</p>
         <div id="fields" class="edit-document"></div>
       </section>

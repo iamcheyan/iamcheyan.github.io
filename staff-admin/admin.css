@@ -175,4 +175,16 @@ h3 { font-size:14px; font-weight:650; line-height:1.4; }
 .collection-add { margin-block:8px; }
 .website-languages button.unsaved::after { content:' •'; }
 .website-actions { max-width:1000px; }
+
+/* Navigation affordances without changing the studio layout. */
+.breadcrumb { flex-wrap:wrap; row-gap:4px; min-width:0; }
+.breadcrumb a,.masthead-actions a,.document-source a { color:#6b5c52; text-decoration:underline; text-underline-offset:3px; }
+.masthead-actions { display:flex; align-items:center; gap:16px; font-size:11px; flex-shrink:0; }
+.masthead-actions a { padding-block:6px; }
+.title-link .link-mark { color:#765433; font-size:.58em; vertical-align:middle; }
+.document-source .link-mark { color:#765433; }
+.sidebar-brand:hover,.sidebar-brand:focus-visible,.workspace-label:hover,.workspace-label:focus-visible,
+.breadcrumb a:hover,.masthead-actions a:hover,.title-link:hover,.document-source a:hover { color:var(--accent-dark); }
+.title-link:hover { text-decoration:underline; text-underline-offset:4px; }
+#website-library:focus-visible { outline-offset:4px; }
 @media (max-width:760px) { .brand-wordmark { font-size:18px; } .sidebar { padding-inline:16px; } #destination { flex-basis:100%; } }
