@@ -3,68 +3,68 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f7f5f1">
   <meta name="referrer" content="origin">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://raw.githubusercontent.com/iamcheyan/iamcheyan.github.io/main/data/; base-uri 'none'; form-action 'none'">
   <meta name="staff-origin" content="https://staff.example.invalid">
-  <title>Content desk · Iam Cheyan</title>
-  <link rel="stylesheet" href="./cds-tokens.css">
-  <link rel="stylesheet" href="./admin.css?v=3">
-  <script type="module" src="./admin.js?v=3"></script>
+  <title>Iam Cheyan · Content Studio</title>
+  <link rel="stylesheet" href="./admin.css?v=4">
+  <script type="module" src="./admin.js?v=4"></script>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to editor</a>
-  <div class="admin-shell">
-    <header class="site-header">
-      <div class="shell header-inner">
-        <a class="brand" href="https://iamcheyan.com/" aria-label="Open Iam Cheyan website">
-          <span class="brand-mark" aria-hidden="true">IC</span>
-          <span><strong>Iam Cheyan</strong><small>Personal site CMS</small></span>
-        </a>
-        <div class="header-actions"><span id="mode">Staff workspace</span><a class="header-link" href="https://iamcheyan.com/">View site ↗</a></div>
-      </div>
-    </header>
-    <div class="shell page-heading">
-      <div><p class="eyebrow">Personal site / CMS</p><h1>Content desk</h1><p class="page-subtitle">Manage the public profile, projects, books and media in one place.</p></div>
-      <p id="destination"></p>
-    </div>
-  <main class="shell" id="main">
+  <a class="skip" href="#main">Skip to content</a>
+  <aside class="sidebar" aria-label="Staff workspace">
+    <div class="sidebar-brand"><span class="brand-wordmark">Iam Cheyan</span><span class="brand-caption">PERSONAL WEBSITE</span></div>
+    <div class="workspace-label"><span class="workspace-monogram" aria-hidden="true">C</span><div><strong>Cheyan Studio</strong><span>Personal website CMS</span></div></div>
+    <p class="nav-label">WORKSPACE</p>
+    <nav class="staff-sections" aria-label="Workspace navigation">
+      <button type="button" id="nav-website" aria-pressed="true" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M2.5 7.5h15m-10 0v9"/></svg><span>Website content</span></button>
+    </nav>
+    <div class="sidebar-bottom"><a class="site-link" href="https://iamcheyan.com/" target="_blank" rel="noopener noreferrer"><span>View public site</span><span aria-hidden="true">↗</span></a><div class="access-note"><span aria-hidden="true">◈</span><span>Staff workspace<br><small id="access-note">Cloudflare Access</small></span></div></div>
+  </aside>
+  <header class="masthead"><div class="masthead-inner"><div class="breadcrumb"><span>Iam Cheyan</span><span aria-hidden="true">/</span><strong>Content Studio</strong></div><span class="staff-label"><span class="access-dot" aria-hidden="true"></span><span id="mode">Staff workspace</span></span></div></header>
+  <main class="shell workspace" id="main" tabindex="-1">
+    <div class="page-heading" id="website-overview-heading"><div><p class="eyebrow">CONTENT STUDIO</p><h1 id="studio-title" tabindex="-1">Website content</h1></div><a class="button secondary" href="https://iamcheyan.com/" target="_blank" rel="noopener noreferrer">View site <span aria-hidden="true">↗</span></a></div>
+    <p class="intro" id="website-intro">Edit the profile, projects, publications and media on the personal website.</p>
     <noscript>This editor needs JavaScript.</noscript>
-    <section class="overview-grid" id="overview" aria-label="Content overview" hidden>
-      <article class="stat-card"><span class="stat-icon" aria-hidden="true">文</span><div><strong id="locale-count"></strong><span>Languages</span></div></article>
-      <article class="stat-card"><span class="stat-icon" aria-hidden="true">✦</span><div><strong id="section-count"></strong><span>Content sections</span></div></article>
-      <article class="stat-card"><span class="stat-icon" aria-hidden="true">↗</span><div><strong id="overview-mode"></strong><span id="overview-target"></span></div></article>
-    </section>
-    <div class="toolbar" id="toolbar" hidden>
-      <div role="tablist" aria-label="Content language">
+    <div id="toolbar" class="editor-language-row" hidden>
+      <div class="website-languages" role="tablist" aria-label="Content language">
         <button type="button" role="tab" id="tab-ja" aria-controls="locale-panel" aria-selected="true" data-locale="ja">JA <span lang="ja">日本語</span></button>
         <button type="button" role="tab" id="tab-zh-cn" aria-controls="locale-panel" aria-selected="false" tabindex="-1" data-locale="zh-cn">ZH-CN <span lang="zh-CN">简体中文</span></button>
       </div>
-      <button type="button" class="primary" id="save" disabled>Save JA</button>
+      <p id="destination" class="meta"></p>
     </div>
-    <div class="feedback">
-      <span class="status-dot" aria-hidden="true"></span><p id="status" role="status">Loading editor…</p>
-      <button id="retry" type="button" hidden>Retry loading</button>
-      <a id="sign-in" href="" target="_blank" rel="noopener" hidden>Open staff sign-in in a new tab ↗</a>
-    </div>
+    <div id="status" class="status" role="status">Loading editor…</div>
+    <button id="retry" class="button secondary" type="button" hidden>Retry loading</button>
+    <a id="sign-in" class="back" href="./" target="_blank" rel="noopener" hidden>Open staff sign-in in a new tab ↗</a>
     <div id="locale-panel" role="tabpanel" aria-labelledby="tab-ja" hidden>
-      <aside id="conflict" hidden aria-labelledby="conflict-title">
+      <aside id="conflict" class="summary" hidden aria-labelledby="conflict-title">
         <h2 id="conflict-title">Review latest version</h2>
         <p>Saving is paused for this locale. Copy any edits you want to keep, then load the latest version and reapply them. Other locale drafts are not affected.</p>
-        <button id="read-latest" type="button">Load latest for comparison</button>
-        <label id="latest-wrap" hidden>Latest version (read-only JSON)<textarea id="latest" readonly rows="7" spellcheck="false"></textarea></label>
-        <button id="use-latest" type="button" hidden>Replace this draft with latest</button>
+        <button id="read-latest" class="button secondary" type="button">Load latest for comparison</button>
+        <label id="latest-wrap" class="edit-field" hidden><span class="edit-label">Latest version (read-only JSON)</span><textarea id="latest" readonly rows="7" spellcheck="false"></textarea></label>
+        <button id="use-latest" class="button secondary" type="button" hidden>Replace this draft with latest</button>
       </aside>
-      <div class="workspace" id="workspace" hidden>
-        <nav class="section-nav" aria-label="Content sections"><div class="section-nav-title">Edit content</div><p class="section-nav-hint">Choose a section to update.</p><div id="sections"></div></nav>
-        <section class="editor" aria-labelledby="section-title">
-          <p class="eyebrow" id="file"></p>
-          <h2 class="cds-section-heading" id="section-title"><span class="cds-section-heading__title" id="section-name"></span><span class="cds-section-heading__label" aria-hidden="true" lang="ja" id="section-label"></span></h2>
-          <p class="hint">Existing HTML is shown as text. Image fields are paths or URLs; this editor does not upload files.</p>
-          <div id="fields"></div>
-        </section>
+      <nav id="website-browser" aria-label="Content sections">
+        <div class="library-toolbar"><div id="content-filters" class="content-filters" role="group" aria-label="Content categories"></div><label class="content-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input id="content-search" type="search" placeholder="Search content…" aria-label="Search content" autocomplete="off"></label></div>
+        <p id="content-search-empty" class="status" hidden>No matching sections.</p>
+        <div id="website-library"></div>
+      </nav>
+      <section id="website-document" aria-labelledby="document-title" hidden>
+        <div class="editor-heading"><button id="website-back" class="back" type="button">← Back to content</button></div>
+        <h2 id="document-title" tabindex="-1"></h2>
+        <p id="document-path" class="meta"></p>
+        <p class="section-caption editor-hint">Legacy HTML is shown as text. Image fields take a path or URL.</p>
+        <div id="fields" class="edit-document"></div>
+      </section>
+      <div id="save-actions" class="website-actions" hidden>
+        <div class="save-description"><strong id="save-summary"></strong><span id="save-note"></span></div>
+        <button id="save" class="button" type="button" disabled>Save JA</button>
       </div>
     </div>
+    <footer class="footer"><span>IAM CHEYAN · CONTENT STUDIO</span><span>Only publish information intended for the public website.</span></footer>
   </main>
-  </div>
 </body>
 </html>

@@ -4,6 +4,10 @@ This static editor manages the existing Japanese and Simplified Chinese JSON. In
 
 On conflict, **Load latest for comparison** bypasses the browser cache and reads GitHub Raw again. Copy any edits you want to keep, replace the draft with the latest version, then reapply the edits. GitHub Raw's CDN can still lag; if it keeps returning the same revision, wait and check again. GitHub rejects a stale blob SHA rather than silently overwriting the file.
 
+## Workspace layout
+
+The sidebar, grouped content library, search and document editor reuse the KKAB staff Content Studio layout and stylesheet rules from `apps/reservations-admin/styles.css` at revision `1ccc206`. The personal-site workspace only uses its existing content documents and editor API. Returning to the library or switching languages keeps each language’s unsaved changes in the tab.
+
 ## Local preview and checks
 
 From the repository root with Node 22+:
@@ -14,7 +18,7 @@ node staff-admin/build.mjs "$work/site"
 python3 -m http.server 8000 --bind 127.0.0.1 --directory "$work/site"
 ```
 
-Open <http://127.0.0.1:8000/>. The preview build copies the two source files verbatim; **Save preview** updates the in-tab baseline only. Refresh to restore the source. The build takes a new output directory. `cds-tokens.css` is a self-contained snapshot of the Cheyan Design System tokens.
+Open <http://127.0.0.1:8000/>. The preview build copies the two source files verbatim; **Save preview** updates the in-tab baseline only. Refresh to restore the source. The build takes a new output directory.
 
 ```sh
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s staff-admin -p 'test_build.py'

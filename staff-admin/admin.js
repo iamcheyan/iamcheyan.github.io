@@ -11,6 +11,8 @@ const paths = { ja: 'data/content_jp.json', 'zh-cn': 'data/content_zh.json' };
 const labels = { ja: 'JA', 'zh-cn': 'ZH-CN' };
 const states = Object.fromEntries(Object.keys(paths).map(id => [id, { section: 0 }]));
 let locale = 'ja';
+let editing = false;
+let category = 'All';
 const tabs = [...document.querySelectorAll('[role="tab"]')];
 
 function element(tag, text, className) {
@@ -22,6 +24,7 @@ function element(tag, text, className) {
 function button(text, run) {
   const node = element('button', text);
   node.type = 'button';
+  node.className = 'back';
   node.addEventListener('click', run);
   return node;
 }
@@ -92,6 +95,60 @@ const sections = [
   section('Footer', 'フッター', group('footer', [text('links', 'Footer links (legacy HTML)', 4), text('icp', 'Copyright / ICP (legacy HTML)', 4)])),
 ];
 
+const groups = [
+  { name: 'Profile & site', caption: 'Profile, navigation and contact details', indexes: [0, 1, 2, 4, 5, 10] },
+  { name: 'Projects & media', caption: 'Portfolio, publications and public activities', indexes: [6, 7, 8, 3, 9] },
+];
+
+function drawLibrary() {
+  const query = $('content-search').value.trim().toLowerCase();
+  const library = $('website-library');
+  library.replaceChildren();
+  for (const group of groups) {
+    if (category !== 'All' && category !== group.name) continue;
+    const indexes = group.indexes.filter(i => `${group.name} ${sections[i].name} ${sections[i].ja}`.toLowerCase().includes(query));
+    if (!indexes.length) continue;
+    const panel = element('section', undefined, 'website-group');
+    const header = element('header', undefined, 'section-heading');
+    const heading = element('div');
+    heading.append(element('h2', group.name), element('p', group.caption, 'section-caption'));
+    header.append(heading, element('p', String(indexes.length), 'count-pill'));
+    const rows = element('div', undefined, 'website-items');
+    for (const index of indexes) {
+      const item = sections[index];
+      const row = button('', () => {
+        states[locale].section = index;
+        editing = true;
+        drawEditor();
+        update();
+        $('document-title').focus();
+      });
+      row.className = 'website-item';
+      row.dataset.section = index;
+      row.setAttribute('aria-label', item.name);
+      const title = element('span', item.name, 'website-item-title');
+      const subtitle = element('small', item.ja);
+      subtitle.lang = 'ja';
+      title.append(subtitle);
+      const arrow = element('span', '›', 'chevron');
+      arrow.setAttribute('aria-hidden', 'true');
+      row.append(title, arrow);
+      rows.append(row);
+    }
+    panel.append(header, rows);
+    library.append(panel);
+  }
+  $('content-search-empty').hidden = library.childElementCount > 0;
+}
+
+function showLibrary() {
+  if (!editing) return;
+  editing = false;
+  drawEditor();
+  update();
+  ($('website-library').querySelector(`[data-section="${states[locale].section}"]`) || $('content-search')).focus();
+}
+
 function checkFields(obj, fields) {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new TypeError();
   for (const field of fields) {
@@ -121,7 +178,8 @@ function renderFields(parent, obj, fields, state, depth = 0) {
     } else if (field.fields) {
       renderFields(parent, obj[field.key], field.fields, state, depth);
     } else {
-      const label = element('label', field.name);
+      const label = element('label', undefined, 'edit-field');
+      label.append(element('span', field.name, 'edit-label'));
       const input = element('textarea');
       input.rows = field.rows;
       input.spellcheck = !/URL|link|path|HTML/i.test(field.name);
@@ -147,11 +205,12 @@ function renderList(parent, list, field, state, depth) {
     rows.lastElementChild.querySelector('textarea')?.focus();
     changed(state);
   });
+  add.className = 'back collection-add';
   function draw(open = -1) {
     heading.textContent = `${field.name} (${list.length})`;
     rows.replaceChildren();
     list.forEach((entry, i) => {
-      const item = element('details');
+      const item = element('details', undefined, 'edit-group');
       item.open = i === open;
       const summary = element('summary');
       const setSummary = () => { summary.textContent = `${i + 1}. ${entry[field.labelKey]?.trim() || `Untitled ${field.singular}`}`; };
@@ -195,6 +254,7 @@ function renderList(parent, list, field, state, depth) {
     });
   }
   draw();
+  box.classList.add('edit-group');
   box.append(heading, rows, add);
   parent.append(box);
 }
@@ -202,19 +262,16 @@ function renderList(parent, list, field, state, depth) {
 function drawEditor() {
   const state = states[locale];
   $('fields').replaceChildren();
-  if (!state.data) return;
+  if (!state.data || !editing) return;
   const selected = sections[state.section];
-  if (!$('sections').childElementCount) {
-    sections.forEach((item, i) => $('sections').append(button(item.name, () => {
-      states[locale].section = i;
-      drawEditor();
-    })));
+  $('document-path').textContent = paths[locale];
+  $('document-title').textContent = selected.name;
+  const simple = element('div', undefined, 'edit-group editor-fields');
+  for (const field of selected.fields) {
+    const container = field.singular || field.fields?.some(child => child.singular) ? $('fields') : simple;
+    renderFields(container, state.data, [field], state);
   }
-  [...$('sections').children].forEach((item, i) => item.setAttribute('aria-current', i === state.section ? 'true' : 'false'));
-  $('file').textContent = paths[locale];
-  $('section-name').textContent = selected.name;
-  $('section-label').textContent = selected.ja;
-  renderFields($('fields'), state.data, selected.fields, state);
+  if (simple.childElementCount) $('fields').prepend(simple);
 }
 
 function update() {
@@ -228,13 +285,18 @@ function update() {
   }
   $('save').textContent = `${live ? 'Save' : 'Save preview'} ${labels[locale]}`;
   $('save').disabled = Boolean(!dirty(state) || state.busy || state.conflict);
-  $('save').hidden = !!state.loading;
+  $('save-actions').hidden = !state.data || (!editing && !dirty(state));
+  $('save-summary').textContent = dirty(state) ? `${labels[locale]} has unsaved changes` : state.notice?.startsWith('Saved ') ? 'Changes saved' : 'No unsaved changes';
   $('locale-panel').setAttribute('aria-labelledby', `tab-${locale}`);
   $('locale-panel').hidden = !state.data;
-  $('workspace').hidden = !state.data;
+  $('website-overview-heading').hidden = editing && Boolean(state.data);
+  $('website-intro').hidden = editing && Boolean(state.data);
+  $('website-browser').hidden = editing;
+  $('website-document').hidden = !editing;
   $('status').textContent = state.problem?.message || (state.loading ? `Loading ${labels[locale]}…` : state.busy ? 'Working…' : state.notice ||
     (state.conflict ? 'Conflict: your draft is still here.' : dirty(state) ? `${labels[locale]} has unsaved changes.` : 'No unsaved changes.'));
-  $('status').dataset.tone = state.problem || state.conflict ? 'error' : state.notice ? 'ok' : 'neutral';
+  $('status').toggleAttribute('data-error', Boolean(state.problem || state.conflict));
+  if (state.data && !state.problem && !state.conflict && !state.notice && !state.busy) $('status').textContent = '';
   $('retry').hidden = !state.problem || !!state.data;
   $('sign-in').hidden = !live || state.problem?.code !== 'access';
   $('conflict').hidden = !state.conflict;
@@ -318,8 +380,7 @@ $('use-latest').addEventListener('click', () => {
   state.baseline = JSON.stringify(state.data);
   drawEditor();
   update();
-  $('section-title').tabIndex = -1;
-  $('section-title').focus();
+  (editing ? $('document-title') : $('content-search')).focus();
 });
 $('retry').addEventListener('click', () => select(locale));
 for (const [i, tab] of tabs.entries()) {
@@ -339,13 +400,24 @@ window.addEventListener('beforeunload', event => {
 if (live || loopback) {
   $('mode').textContent = live ? 'Live · Cloudflare Access' : 'Local preview · no server writes';
   $('destination').textContent = live ? 'GitHub / main · Saves go straight to the public repository.' : 'Edits stay in this tab. Refresh to restore the source.';
-  $('locale-count').textContent = tabs.length;
-  $('section-count').textContent = sections.length;
-  $('overview-mode').textContent = live ? 'Live' : 'Preview';
-  $('overview-target').textContent = live ? 'GitHub / main' : 'This tab only';
-  $('overview').hidden = false;
+  $('access-note').textContent = live ? 'Cloudflare Access' : 'Local preview';
+  $('save-note').textContent = live ? 'Saves directly to the public GitHub repository.' : 'Preview only · no files are changed.';
   $('sign-in').href = location.pathname;
   $('toolbar').hidden = false;
+  $('nav-website').hidden = false;
+  $('nav-website').addEventListener('click', showLibrary);
+  $('website-back').addEventListener('click', showLibrary);
+  $('content-search').addEventListener('input', drawLibrary);
+  for (const name of ['All', ...groups.map(group => group.name)]) {
+    const filter = button(name, () => {
+      category = name;
+      for (const item of $('content-filters').children) item.setAttribute('aria-pressed', String(item === filter));
+      drawLibrary();
+    });
+    filter.setAttribute('aria-pressed', String(name === category));
+    $('content-filters').append(filter);
+  }
+  drawLibrary();
   void select(locale);
 } else {
   $('status').textContent = 'This editor runs on the configured staff origin or in a loopback preview.';

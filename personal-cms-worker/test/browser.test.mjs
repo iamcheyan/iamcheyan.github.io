@@ -17,7 +17,14 @@ const revision = (id, text) => `${id}:${createHash('sha1').update(`blob ${Buffer
 const mime = { html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json' };
 const contentType = path => `${mime[path.split('.').at(-1)]}; charset=utf-8`;
 const field = (page, name) => page.getByRole('textbox', { name, exact: true });
-const nav = (page, name) => page.getByRole('navigation', { name: 'Content sections' }).getByRole('button', { name, exact: true });
+const library = page => page.getByRole('navigation', { name: 'Content sections' });
+const nav = (page, name) => library(page).getByRole('button', { name, exact: true });
+async function openSection(page, name) {
+  await page.getByRole('tabpanel').waitFor();
+  const back = page.getByRole('button', { name: '← Back to content' });
+  if (await back.isVisible()) await back.click();
+  await nav(page, name).click();
+}
 const activate = (page, id) => page.locator(`#tab-${id}`).click();
 const noOverflow = async page => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth));
 
@@ -49,6 +56,19 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  const search = page.getByRole('searchbox', { name: 'Search content' });
+  await search.waitFor();
+  assert.equal(await library(page).getByRole('heading').count(), 2);
+  await search.fill('書籍');
+  await nav(page, 'Books').waitFor();
+  assert.equal(await page.locator('.website-item').count(), 1);
+  await page.getByRole('button', { name: 'Profile & site', exact: true }).click();
+  await page.getByText('No matching sections.').waitFor();
+  await search.fill('');
+  assert.equal(await page.locator('.website-item').count(), 6);
+  await page.getByRole('button', { name: 'All', exact: true }).click();
+  await openSection(page, 'About');
+  assert.ok(await page.getByRole('heading', { name: 'About', exact: true }).evaluate(node => node === document.activeElement));
   await field(page, 'Biography (legacy HTML)').waitFor();
   assert.equal(await field(page, 'Biography (legacy HTML)').inputValue(), originals.ja.about.me_content);
   assert.equal(await page.locator('#fields section, #fields a, #fields script').count(), 0);
@@ -57,16 +77,16 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   await noOverflow(page);
   await page.locator('#tab-ja').press('ArrowRight');
   await page.waitForFunction(value => document.querySelector('#fields textarea')?.value === value, originals['zh-cn'].about.title);
-  await nav(page, 'Other projects').click();
+  await openSection(page, 'Other projects');
   await page.getByRole('heading', { name: `Project images (${originals['zh-cn'].projects.imgs.length})` }).waitFor();
-  await nav(page, 'Web projects').click();
+  await openSection(page, 'Web projects');
   await page.getByText(originals['zh-cn'].web_project_list[0].title, { exact: false }).first().waitFor();
   await page.getByRole('button', { name: 'Add web project' }).click();
   await field(page, 'Title').fill(originals['zh-cn'].web_project_list[0].title);
   await page.getByRole('button', { name: 'Move up' }).last().click();
   await page.getByRole('button', { name: 'Remove web project' }).click();
   await page.getByRole('button', { name: 'Remove', exact: true }).click();
-  await nav(page, 'Resume').click();
+  await openSection(page, 'Resume');
   await field(page, 'Download button text').fill(originals.ja.resume_download_text);
   await page.getByRole('button', { name: 'Save preview ZH-CN' }).click();
   await page.getByText('Saved ZH-CN in this preview tab only.', { exact: false }).waitFor();
@@ -134,13 +154,14 @@ for (const browserType of [chromium, webkit]) test(`${browserType.name()}: previ
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto(origin);
+  await openSection(page, 'About');
   await field(page, 'Title').waitFor();
   await noOverflow(page);
   await activate(page, 'zh-cn');
-  await nav(page, 'Resume').click();
+  await openSection(page, 'Resume');
   await field(page, 'Download button text').fill(originals.ja.resume_download_text);
   await activate(page, 'ja');
-  await nav(page, 'Titles').click();
+  await openSection(page, 'Titles');
   await field(page, 'Site title').fill(originals['zh-cn'].site_title);
   await page.getByRole('button', { name: 'Save JA' }).click();
   await page.getByText('Saved JA to GitHub / main', { exact: false }).waitFor();
